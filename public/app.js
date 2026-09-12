@@ -2,13 +2,13 @@ import { SyncEngine } from './sync-client.js';
 
 const $ = id => document.getElementById(id);
 let state = { words: window.SEED, records: {}, notes: {} };
-let current = null, bag = [], last = null, session = 0, limit = 60, view = 'study', noteTimer = null;
+let current = null, bag = [], last = null, session = 0, limit = 60, view = 'study', noteTimer = null, renderedWord = null;
 
 function notice(message) { $('notice').textContent = message; }
 function setSyncStatus(message, synced) {
   $('syncStatus').textContent = message;
   $('syncStatus').classList.toggle('synced', synced);
-  $('retrySync').hidden = synced;
+  $('retrySync').hidden = synced || message.startsWith('同期中') || message.startsWith('同期を準備');
 }
 
 const sync = new SyncEngine(window.SEED, nextState => {
@@ -66,7 +66,8 @@ function render() {
   $('known').disabled = $('unknown').disabled = !word || !sync.ready;
   $('undo').disabled = !last || !sync.ready;
   $('sessionCount').textContent = `今回 ${session} 回回答`;
-  $('explanation').hidden = !word; $('definition').textContent = ''; $('explanation').open = false;
+  $('explanation').hidden = !word;
+  if (renderedWord !== current) { $('definition').textContent = ''; $('explanation').open = false; renderedWord = current; }
   $('note').value = state.notes[current] || ''; $('note').disabled = !sync.ready;
   if (view === 'list') renderList();
 }
