@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import worker from '../dist/server/index.js';
+
+class Statement {
+  constructor(db, sql) { this.db = db; this.sql = sql; this.values = []; }
+  bind(...values) { this.values = values; return this; }
+  first() { return this.db.prepare(this.sql).get(...this.values) || null; }
+  async all() { return { results: this.db.prepare(this.sql).all(...this.values) }; }
+  async run() { const result = this.db.prepare(this.sql).run(...this.values); return { meta: { changes: Number(result.changes) } }; }
+}
+class D1 {
+  constructor() {
+    this.db = new DatabaseSync(':memory:');
+    this.db.exec('CREATE TABLE sync_documents (user_id TEXT PRIMARY KEY NOT NULL, revision INTEGER DEFAULT 0 NOT NULL, state TEXT NOT NULL, last_transaction TEXT DEFAULT \'\' NOT NULL); CREATE TABLE sync_receipts (user_id TEXT NOT NULL, operation_id TEXT NOT NULL, outcome TEXT NOT NULL, PRIMARY KEY(user_id, operation_id));');
+  }
+  withSession() { return this; }
+  prepare(sql) { return new Statement(this.db, sql); }
+  async batch(statements) {
+    this.db.exec('BEGIN');
+    try { const results = []; for (const statement of statements) results.push(await statement.run()); this.db.exec('COMMIT'); return results; }
+    catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
+}
+const origin = 'https://word-pocket-marukawa.ad-mwtpgj-mwtpgj-112.chatgpt.site';
+const request = (method, user, body, requestOrigin = origin) => new Request(origin + '/api/sync', {
+  method, headers: { ...(user ? { 'oai-authenticated-user-id': user } : {}), ...(method === 'POST' ? { 'content-type': 'application/json', origin: requestOrigin } : {}) }, body: body ? JSON.stringify(body) : undefined,
+});
+
+test('sync endpoint requires identity and isolates users', async () => {
+  const env = { DB: new D1() };
+  assert.equal((await worker.fetch(request('GET'), env)).status, 401);
+  const operation = { id: 'operation-one', type: 'answer', wordId: 'fuel', known: false };
+  assert.equal((await worker.fetch(request('POST', 'user-a', { operations: [operation] }), env)).status, 200);
+  const a = await (await worker.fetch(request('GET', 'user-a'), env)).json();
+  const b = await (await worker.fetch(request('GET', 'user-b'), env)).json();
+  assert.equal(a.state.records.fuel.misses, 1);
+  assert.equal(b.state.records.fuel, undefined);
+});
+
+test('repeated operation id is idempotent and wrong origin is rejected', async () => {
+  const env = { DB: new D1() };
+  const operation = { id: 'operation-repeat', type: 'answer', wordId: 'fuel', known: false };
+  const body = { operations: [operation] };
+  assert.equal((await worker.fetch(request('POST', 'user-a', body, 'https://attacker.example'), env)).status, 403);
+  await worker.fetch(request('POST', 'user-a', body), env);
+  await worker.fetch(request('POST', 'user-a', body), env);
+  const result = await (await worker.fetch(request('GET', 'user-a'), env)).json();
+  assert.equal(result.state.records.fuel.misses, 1);
+});
+
+test('worker serves the app and blocks writes to asset routes', async () => {
+  const env = { DB: new D1() };
+  const page = await worker.fetch(new Request(origin + '/'), env);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /クラウド同期/);
+  assert.equal((await worker.fetch(new Request(origin + '/app.js', { method: 'POST' }), env)).status, 405);
+});

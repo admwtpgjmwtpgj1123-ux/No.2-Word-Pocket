@@ -1,0 +1,190 @@
+import { SyncEngine } from './sync-client.js';
+
+const $ = id => document.getElementById(id);
+let state = { words: window.SEED, records: {}, notes: {} };
+let current = null, bag = [], last = null, session = 0, limit = 60, view = 'study', noteTimer = null;
+
+function notice(message) { $('notice').textContent = message; }
+function setSyncStatus(message, synced) {
+  $('syncStatus').textContent = message;
+  $('syncStatus').classList.toggle('synced', synced);
+  $('retrySync').hidden = synced;
+}
+
+const sync = new SyncEngine(window.SEED, nextState => {
+  const previous = current;
+  state = nextState;
+  if (!state.words.some(word => word.id === previous)) current = null;
+  if (!current) next(); else render();
+}, setSyncStatus, notice);
+
+function pool() {
+  return state.words.filter(word => {
+    const record = state.records[word.id];
+    if ($('studyStage').value !== 'all' && String(word.stage) !== $('studyStage').value) return false;
+    return $('scope').value === 'weak' ? record && !record.known : $('scope').value === 'new' ? !record : true;
+  });
+}
+
+function next() {
+  const allowed = pool();
+  if ($('mode').value === 'priority') {
+    const threshold = Number($('threshold').value) || 3;
+    const preferred = allowed.filter(word => { const record = state.records[word.id]; return record && !record.known && record.misses >= threshold; });
+    const preferredIds = new Set(preferred.map(word => word.id));
+    const others = allowed.filter(word => !preferredIds.has(word.id));
+    const candidates = preferred.length && (!others.length || Math.random() < .8) ? preferred : others;
+    let choices = candidates.filter(word => word.id !== current);
+    if (!choices.length) choices = candidates;
+    current = choices.length ? choices[Math.floor(Math.random() * choices.length)].id : null;
+    render(); return;
+  }
+  const ids = new Set(allowed.map(word => word.id));
+  bag = bag.filter(id => ids.has(id));
+  if (!bag.length) {
+    bag = allowed.map(word => word.id);
+    for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+    if (bag.length > 1 && bag.at(-1) === current) [bag[0], bag[bag.length - 1]] = [bag.at(-1), bag[0]];
+  }
+  current = bag.pop() || null; render();
+}
+
+function stats() {
+  const records = state.words.map(word => state.records[word.id]);
+  const known = records.filter(record => record?.known).length;
+  const weak = records.filter(record => record && !record.known).length;
+  $('stats').innerHTML = `<div class="stat"><b>${state.words.length}</b><span>すべての単語</span></div><div class="stat"><b>${known}</b><span>✓ 覚えている</span></div><div class="stat"><b>${weak}</b><span>× 覚えていない</span></div>`;
+}
+
+function render() {
+  stats();
+  const word = state.words.find(item => item.id === current), record = state.records[current];
+  $('word').textContent = word ? word.word : 'この範囲は完了です';
+  $('stage').textContent = word ? (word.stage ? `STAGE ${String(word.stage).padStart(2, '0')}` : '追加した単語') : '';
+  $('number').textContent = word ? `No. ${String(word.number).padStart(4, '0')}` : '';
+  $('record').textContent = word ? (record ? `${record.known ? '✓ 覚えている' : '× 覚えていない'} · 累計 × ${record.misses}` : 'まだ学習していない単語') : '出題範囲を切り替えて学習を続けられます。';
+  $('known').disabled = $('unknown').disabled = !word || !sync.ready;
+  $('undo').disabled = !last || !sync.ready;
+  $('sessionCount').textContent = `今回 ${session} 回回答`;
+  $('explanation').hidden = !word; $('definition').textContent = ''; $('explanation').open = false;
+  $('note').value = state.notes[current] || ''; $('note').disabled = !sync.ready;
+  if (view === 'list') renderList();
+}
+
+function perform(fields) {
+  try { notice(''); return sync.perform(fields); }
+  catch (error) { notice(error.message); return null; }
+}
+function answer(known) {
+  if (!current) return;
+  const wordId = current, operation = perform({ type: 'answer', wordId, known });
+  if (!operation) return;
+  last = { wordId, operationId: operation.id, bag: [...bag] }; session++; next();
+}
+$('known').onclick = () => answer(true);
+$('unknown').onclick = () => answer(false);
+$('undo').onclick = () => {
+  if (!last) return;
+  const previous = last;
+  if (!perform({ type: 'undo', wordId: previous.wordId, target: previous.operationId })) return;
+  current = previous.wordId; bag = previous.bag; session = Math.max(0, session - 1); last = null; render();
+};
+$('scope').onchange = () => { bag = []; last = null; next(); };
+$('studyStage').onchange = () => { bag = []; last = null; next(); };
+$('mode').onchange = () => { $('priorityOptions').hidden = $('mode').value !== 'priority'; bag = []; last = null; next(); };
+$('threshold').onchange = () => { $('threshold').value = String(Math.max(1, Math.min(99, Math.round(Number($('threshold').value) || 3)))); bag = []; last = null; next(); };
+
+function navigate(name) {
+  view = name;
+  for (const candidate of ['study', 'list', 'data']) { $(candidate).hidden = candidate !== name; $(candidate + 'Tab').removeAttribute('aria-current'); }
+  $(name + 'Tab').setAttribute('aria-current', 'page');
+  if (name === 'list') renderList();
+}
+for (const name of ['study', 'list', 'data']) $(name + 'Tab').onclick = () => navigate(name);
+
+function renderList() {
+  const query = $('search').value.trim().toLowerCase(), filter = $('filter').value;
+  const words = state.words.filter(word => {
+    const record = state.records[word.id];
+    return ($('listStage').value === 'all' || String(word.stage) === $('listStage').value) && word.word.toLowerCase().includes(query)
+      && (filter === 'all' || filter === 'known' && record?.known || filter === 'weak' && record && !record.known || filter === 'new' && !record);
+  }).sort((a, b) => $('sort').value === 'alpha' ? a.word.localeCompare(b.word) : $('sort').value === 'number' ? a.number - b.number : (state.records[b.id]?.misses || 0) - (state.records[a.id]?.misses || 0) || a.number - b.number);
+  $('listCount').textContent = `${words.length} 語`; $('rows').replaceChildren();
+  for (const word of words.slice(0, limit)) {
+    const record = state.records[word.id], row = document.createElement('div'); row.className = 'row';
+    const left = document.createElement('div'), title = document.createElement('strong'), meta = document.createElement('small');
+    title.textContent = word.word; meta.textContent = `No. ${String(word.number).padStart(4, '0')} · Stage ${word.stage}`; left.append(title, meta);
+    const right = document.createElement('div'), count = document.createElement('span'); right.className = 'state';
+    right.textContent = record ? (record.known ? '✓ 覚えている' : '× 覚えていない') : '未学習'; count.className = 'cross'; count.textContent = `累計 × ${record?.misses || 0}`;
+    right.append(count); row.append(left, right); $('rows').append(row);
+  }
+  if (!words.length) $('rows').textContent = '該当する単語はありません。';
+  $('more').hidden = words.length <= limit;
+}
+for (const id of ['search', 'filter', 'sort', 'listStage']) $(id).addEventListener(id === 'search' ? 'input' : 'change', () => { limit = 60; renderList(); });
+$('more').onclick = () => { limit += 60; renderList(); };
+
+function parseMarkdown(text) {
+  const words = [];
+  for (const line of text.split(/\r?\n/)) {
+    let word = '';
+    if (line.trim().startsWith('|')) { const cells = line.split('|').map(cell => cell.trim()); if (/^\d+$/.test(cells[1])) word = cells[2] || ''; else continue; }
+    else { word = line.replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)/, '').trim(); if (!/^[a-zA-Z][a-zA-Z '\-’]*$/.test(word)) continue; }
+    if (word && word.length < 300) words.push(word);
+  }
+  return words;
+}
+$('import').onchange = async event => {
+  try {
+    const files = [...event.target.files]; if (files.some(file => file.size > 5000000)) throw Error('ファイルは5MB以下にしてください。');
+    const words = []; for (const file of files) words.push(...parseMarkdown(await file.text()));
+    const before = state.words.length;
+    if (words.length && perform({ type: 'add', words })) { bag = []; last = null; next(); notice(`${state.words.length - before} 語を追加しました。重複する単語は追加していません。`); }
+  } catch (error) { notice(error.message); }
+  event.target.value = '';
+};
+$('export').onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })), anchor = document.createElement('a');
+  anchor.href = url; anchor.download = 'word-pocket-' + new Date().toISOString().slice(0, 10) + '.json'; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+};
+$('restore').onchange = async event => {
+  try {
+    const file = event.target.files[0]; if (!file) return;
+    const restored = JSON.parse(await file.text());
+    if (!confirm('現在の単語と履歴をバックアップの内容に置き換え、すべての端末に同期しますか？')) return;
+    if (perform({ type: 'restore', state: restored })) { bag = []; last = null; session = 0; next(); notice('バックアップを復元し、同期しています。'); }
+  } catch (error) { notice(error.message); }
+  event.target.value = '';
+};
+
+const details = document.createElement('details'); details.id = 'explanation'; details.className = 'panel';
+details.innerHTML = '<summary>英語の説明・和訳メモ</summary><p class="muted">英語の説明はオンライン辞書から取得します。</p><button id="lookup">英語の説明を読む</button><div id="definition" aria-live="polite"></div><label for="note">和訳・自分用メモ</label><textarea id="note" rows="3" maxlength="5000" placeholder="意味や、覚えるためのヒント"></textarea>';
+$('study').append(details);
+$('note').oninput = () => { const wordId = current, text = $('note').value; clearTimeout(noteTimer); noteTimer = setTimeout(() => { if (wordId) perform({ type: 'note', wordId, text }); }, 350); };
+$('lookup').onclick = async () => {
+  const id = current; if (!id) return; $('definition').textContent = '読み込み中…';
+  try {
+    const response = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(id), { signal: AbortSignal.timeout(12000) }); if (!response.ok) throw Error();
+    const entries = await response.json(); if (current !== id) return; $('definition').replaceChildren(); let count = 0;
+    for (const entry of entries) for (const meaning of entry.meanings || []) for (const definition of (meaning.definitions || []).slice(0, 2)) {
+      if (count++ >= 5) continue; const paragraph = document.createElement('p'); paragraph.textContent = `${meaning.partOfSpeech}: ${definition.definition}`;
+      if (definition.example) { const example = document.createElement('em'); example.textContent = '\n' + definition.example; paragraph.append(example); } $('definition').append(paragraph);
+    }
+    if (!count) throw Error(); const source = document.createElement('a'); source.href = 'https://dictionaryapi.dev/'; source.target = '_blank'; source.rel = 'noopener'; source.textContent = '出典: Free Dictionary API'; $('definition').append(source);
+  } catch { if (current === id) $('definition').textContent = '説明を取得できませんでした。通信状況を確認するか、メモをご利用ください。'; }
+};
+
+$('retrySync').onclick = () => sync.sync();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync.sync(); });
+window.addEventListener('online', () => sync.sync());
+setInterval(() => { if (!document.hidden) sync.sync(); }, 30000);
+
+if (document.modelContext?.registerTool) try {
+  Promise.resolve(document.modelContext.registerTool({
+    name: 'get_vocabulary_progress', description: '現在の単語別の理解度と累積の未習得回数を取得する。',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true, untrustedContentHint: false },
+    execute(input) { if (!input || Object.keys(input).length) throw Error('入力は空のオブジェクトにしてください。'); return { total: state.words.length, records: state.records }; },
+  })).catch(() => {});
+} catch {}
+
+render(); sync.sync();
