@@ -31,7 +31,7 @@ const request = (method, user, body, requestOrigin = origin) => new Request(orig
 test('sync endpoint requires identity and isolates users', async () => {
   const env = { DB: new D1() };
   assert.equal((await worker.fetch(request('GET'), env)).status, 401);
-  const operation = { id: 'operation-one', type: 'answer', wordId: 'fuel', known: false };
+  const operation = { id: 'operation-one', type: 'answer', wordId: 'fuel', rating: 'unsure' };
   assert.equal((await worker.fetch(request('POST', 'user-a', { operations: [operation] }), env)).status, 200);
   const a = await (await worker.fetch(request('GET', 'user-a'), env)).json();
   const b = await (await worker.fetch(request('GET', 'user-b'), env)).json();
@@ -41,7 +41,7 @@ test('sync endpoint requires identity and isolates users', async () => {
 
 test('repeated operation id is idempotent and wrong origin is rejected', async () => {
   const env = { DB: new D1() };
-  const operation = { id: 'operation-repeat', type: 'answer', wordId: 'fuel', known: false };
+  const operation = { id: 'operation-repeat', type: 'answer', wordId: 'fuel', rating: 'unsure' };
   const body = { operations: [operation] };
   assert.equal((await worker.fetch(request('POST', 'user-a', body, 'https://attacker.example'), env)).status, 403);
   await worker.fetch(request('POST', 'user-a', body), env);

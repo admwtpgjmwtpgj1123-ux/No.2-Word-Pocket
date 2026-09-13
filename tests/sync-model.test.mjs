@@ -1,19 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyState, applyOperation, validateState } from '../public/sync-model.js';
+import { emptyState, applyOperation, validateState, proficiency } from '../public/sync-model.js';
 
 const words = [{ id: 'fuel', word: 'fuel', stage: 1, number: 1 }];
 const op = (id, fields) => ({ id: id.padEnd(10, 'x'), ...fields });
 
-test('answers accumulate misses, preserve them on known, and undo the latest answer', () => {
+test('three ratings add zero, one, or two difficulty points and undo the latest answer', () => {
   const state = emptyState(words);
-  applyOperation(state, op('answer-one', { type: 'answer', wordId: 'fuel', known: false }));
-  applyOperation(state, op('answer-two', { type: 'answer', wordId: 'fuel', known: false }));
-  const latest = op('answer-three', { type: 'answer', wordId: 'fuel', known: true });
+  applyOperation(state, op('answer-one', { type: 'answer', wordId: 'fuel', rating: 'unsure' }));
+  applyOperation(state, op('answer-two', { type: 'answer', wordId: 'fuel', rating: 'unknown' }));
+  const latest = op('answer-three', { type: 'answer', wordId: 'fuel', rating: 'remembered' });
   applyOperation(state, latest);
-  assert.deepEqual({ known: state.records.fuel.known, misses: state.records.fuel.misses }, { known: true, misses: 2 });
+  assert.deepEqual({ rating: state.records.fuel.rating, misses: state.records.fuel.misses }, { rating: 'remembered', misses: 3 });
   applyOperation(state, op('undo-three', { type: 'undo', wordId: 'fuel', target: latest.id }));
-  assert.deepEqual({ known: state.records.fuel.known, misses: state.records.fuel.misses }, { known: false, misses: 2 });
+  assert.deepEqual({ rating: state.records.fuel.rating, misses: state.records.fuel.misses }, { rating: 'unknown', misses: 3 });
 });
 
 test('stale undo cannot overwrite a newer answer', () => {
@@ -32,4 +32,12 @@ test('migration merges device histories without counting the same old misses twi
   assert.equal(state.records.fuel.misses, 3);
   assert.equal(state.notes.fuel, '燃料');
   assert.doesNotThrow(() => validateState(state));
+});
+
+test('proficiency uses the requested three levels and caps the meter at ten', () => {
+  assert.deepEqual(proficiency(), { key: 'unlearned', label: '未学習', misses: 0, meter: 0 });
+  assert.equal(proficiency({ known: true, rating: 'remembered', misses: 7 }).label, '覚えた');
+  assert.equal(proficiency({ known: false, rating: 'unsure', misses: 3 }).label, '怪しい');
+  assert.equal(proficiency({ known: false, rating: 'unknown', misses: 6 }).label, 'わからない');
+  assert.equal(proficiency({ known: false, rating: 'unknown', misses: 14 }).meter, 10);
 });

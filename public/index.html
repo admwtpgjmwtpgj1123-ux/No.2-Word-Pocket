@@ -38,36 +38,38 @@
       <label for="mode">出題モード</label>
       <select id="mode"><option value="random">ランダム</option><option value="priority">苦手優先</option></select>
       <div id="priorityOptions" hidden>
-        <label for="threshold">累計 × <input id="threshold" type="number" min="1" max="99" step="1" value="3" inputmode="numeric"> 回以上を優先</label>
-        <p>最後が × の対象語を約80%の確率で出題。対象がなければ通常のランダム出題です。</p>
+        <label for="threshold">苦手度 <input id="threshold" type="number" min="1" max="10" step="1" value="3" inputmode="numeric"> 以上を優先</label>
+        <p>最後が「怪しい・わからない」で、指定した苦手度以上の単語を約80%の確率で出題します。</p>
       </div>
     </div>
     <div class="options">
-      <label>出題範囲 <select id="scope"><option value="all">すべての単語</option><option value="weak">最後が × の単語</option><option value="new">まだ学習していない単語</option></select></label>
+      <label>出題範囲 <select id="scope"><option value="all">すべての単語</option><option value="weak">覚えた以外</option><option value="new">まだ学習していない単語</option></select></label>
       <span id="sessionCount">今回 0 回回答</span>
     </div>
     <article class="card">
       <div class="cardtop"><span id="stage"></span><span id="number"></span></div>
       <div class="wordarea"><h2 id="word"></h2><p id="record"></p></div>
-      <div class="cardbottom">この単語を覚えていますか？</div>
+      <div class="cardbottom">今の理解度を選んでください</div>
     </article>
     <div class="answers">
-      <button id="unknown" disabled><span class="mark">×</span><strong>覚えていない</strong><small>× を1つ追加</small></button>
-      <button id="known" disabled><span class="mark">✓</span><strong>覚えている</strong><small>チェックをつける</small></button>
+      <button id="remembered" disabled><span class="mark">✓</span><strong>覚えた</strong><small>苦手度 +0</small></button>
+      <button id="unsure" disabled><span class="mark">△</span><strong>怪しい</strong><small>苦手度 +1</small></button>
+      <button id="unknown" disabled><span class="mark">×</span><strong>わからない</strong><small>苦手度 +2</small></button>
     </div>
     <div class="under"><button id="undo" disabled>ひとつ戻す</button><p>回答すると、次の単語をランダムに表示します。</p></div>
   </section>
   <section id="list" hidden>
     <div class="sectionhead"><h1>単語一覧</h1><span id="listCount"></span></div>
-    <p class="muted">× の回数は、覚えたあとも残ります。</p>
+    <p class="muted">最新の3段階判定と、これまでにたまった苦手度を表示します。ゲージは10で満タンです。</p>
+    <div class="level-legend" aria-label="判定ごとの苦手度"><span class="remembered">覚えた <b>+0</b></span><span class="unsure">怪しい <b>+1</b></span><span class="unknown">わからない <b>+2</b></span></div>
     <input type="search" id="search" placeholder="単語を検索" aria-label="単語を検索">
     <div class="stagepicker">
       <label for="listStage">一覧のステージ</label>
       <select id="listStage"><option value="all">全ステージ</option><option value="1">ステージ 1</option><option value="2">ステージ 2</option><option value="3">ステージ 3</option><option value="4">ステージ 4</option><option value="5">ステージ 5</option><option value="6">ステージ 6</option><option value="7">ステージ 7</option><option value="8">ステージ 8</option><option value="9">ステージ 9</option><option value="10">ステージ 10</option><option value="0">追加した単語</option></select>
     </div>
     <div class="options">
-      <select id="filter" aria-label="状態で絞り込む"><option value="all">すべて</option><option value="known">✓ 覚えている</option><option value="weak">× 覚えていない</option><option value="new">未学習</option></select>
-      <select id="sort" aria-label="並び順"><option value="mistakes">× が多い順</option><option value="number">単語番号順</option><option value="alpha">アルファベット順</option></select>
+      <select id="filter" aria-label="状態で絞り込む"><option value="all">すべて</option><option value="remembered">✓ 覚えた</option><option value="unsure">△ 怪しい</option><option value="unknown">× わからない</option><option value="new">未学習</option></select>
+      <select id="sort" aria-label="並び順"><option value="mistakes">苦手度が高い順</option><option value="number">単語番号順</option><option value="alpha">アルファベット順</option></select>
     </div>
     <div id="rows"></div><button id="more" class="wide">もっと表示</button>
   </section>

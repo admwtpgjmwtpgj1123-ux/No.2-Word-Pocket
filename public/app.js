@@ -1,4 +1,5 @@
 import { SyncEngine } from './sync-client.js';
+import { proficiency } from './sync-model.js';
 
 const $ = id => document.getElementById(id);
 let state = { words: window.SEED, records: {}, notes: {} };
@@ -51,9 +52,8 @@ function next() {
 
 function stats() {
   const records = state.words.map(word => state.records[word.id]);
-  const known = records.filter(record => record?.known).length;
-  const weak = records.filter(record => record && !record.known).length;
-  $('stats').innerHTML = `<div class="stat"><b>${state.words.length}</b><span>すべての単語</span></div><div class="stat"><b>${known}</b><span>✓ 覚えている</span></div><div class="stat"><b>${weak}</b><span>× 覚えていない</span></div>`;
+  const count = rating => records.filter(record => record && (record.rating || (record.known ? 'remembered' : 'unknown')) === rating).length;
+  $('stats').innerHTML = `<div class="stat"><b>${count('remembered')}</b><span>✓ 覚えた</span></div><div class="stat"><b>${count('unsure')}</b><span>△ 怪しい</span></div><div class="stat"><b>${count('unknown')}</b><span>× わからない</span></div>`;
 }
 
 function render() {
@@ -62,8 +62,8 @@ function render() {
   $('word').textContent = word ? word.word : 'この範囲は完了です';
   $('stage').textContent = word ? (word.stage ? `STAGE ${String(word.stage).padStart(2, '0')}` : '追加した単語') : '';
   $('number').textContent = word ? `No. ${String(word.number).padStart(4, '0')}` : '';
-  $('record').textContent = word ? (record ? `${record.known ? '✓ 覚えている' : '× 覚えていない'} · 累計 × ${record.misses}` : 'まだ学習していない単語') : '出題範囲を切り替えて学習を続けられます。';
-  $('known').disabled = $('unknown').disabled = !word || !sync.ready;
+  $('record').textContent = word ? (record ? `${proficiency(record).label} · 苦手度 ${Math.min(record.misses,10)}/10${record.misses>10?'（累計 '+record.misses+'）':''}` : 'まだ学習していない単語') : '出題範囲を切り替えて学習を続けられます。';
+  $('remembered').disabled = $('unsure').disabled = $('unknown').disabled = !word || !sync.ready;
   $('undo').disabled = !last || !sync.ready;
   $('sessionCount').textContent = `今回 ${session} 回回答`;
   $('explanation').hidden = !word;
@@ -76,14 +76,15 @@ function perform(fields) {
   try { notice(''); return sync.perform(fields); }
   catch (error) { notice(error.message); return null; }
 }
-function answer(known) {
+function answer(rating) {
   if (!current) return;
-  const wordId = current, operation = perform({ type: 'answer', wordId, known });
+  const wordId = current, operation = perform({ type: 'answer', wordId, rating });
   if (!operation) return;
   last = { wordId, operationId: operation.id, bag: [...bag] }; session++; next();
 }
-$('known').onclick = () => answer(true);
-$('unknown').onclick = () => answer(false);
+$('remembered').onclick = () => answer('remembered');
+$('unsure').onclick = () => answer('unsure');
+$('unknown').onclick = () => answer('unknown');
 $('undo').onclick = () => {
   if (!last) return;
   const previous = last;
@@ -93,7 +94,7 @@ $('undo').onclick = () => {
 $('scope').onchange = () => { bag = []; last = null; next(); };
 $('studyStage').onchange = () => { bag = []; last = null; next(); };
 $('mode').onchange = () => { $('priorityOptions').hidden = $('mode').value !== 'priority'; bag = []; last = null; next(); };
-$('threshold').onchange = () => { $('threshold').value = String(Math.max(1, Math.min(99, Math.round(Number($('threshold').value) || 3)))); bag = []; last = null; next(); };
+$('threshold').onchange = () => { $('threshold').value = String(Math.max(1, Math.min(10, Math.round(Number($('threshold').value) || 3)))); bag = []; last = null; next(); };
 
 function navigate(name) {
   view = name;
@@ -108,16 +109,21 @@ function renderList() {
   const words = state.words.filter(word => {
     const record = state.records[word.id];
     return ($('listStage').value === 'all' || String(word.stage) === $('listStage').value) && word.word.toLowerCase().includes(query)
-      && (filter === 'all' || filter === 'known' && record?.known || filter === 'weak' && record && !record.known || filter === 'new' && !record);
+      && (filter === 'all' || filter === 'remembered' && proficiency(record).key === 'remembered' || filter === 'unsure' && proficiency(record).key === 'unsure' || filter === 'unknown' && proficiency(record).key === 'unknown' || filter === 'new' && !record);
   }).sort((a, b) => $('sort').value === 'alpha' ? a.word.localeCompare(b.word) : $('sort').value === 'number' ? a.number - b.number : (state.records[b.id]?.misses || 0) - (state.records[a.id]?.misses || 0) || a.number - b.number);
   $('listCount').textContent = `${words.length} 語`; $('rows').replaceChildren();
   for (const word of words.slice(0, limit)) {
-    const record = state.records[word.id], row = document.createElement('div'); row.className = 'row';
+    const record = state.records[word.id], level = proficiency(record), row = document.createElement('div'); row.className = 'row';
     const left = document.createElement('div'), title = document.createElement('strong'), meta = document.createElement('small');
     title.textContent = word.word; meta.textContent = `No. ${String(word.number).padStart(4, '0')} · Stage ${word.stage}`; left.append(title, meta);
-    const right = document.createElement('div'), count = document.createElement('span'); right.className = 'state';
-    right.textContent = record ? (record.known ? '✓ 覚えている' : '× 覚えていない') : '未学習'; count.className = 'cross'; count.textContent = `累計 × ${record?.misses || 0}`;
-    right.append(count); row.append(left, right); $('rows').append(row);
+    const right = document.createElement('div'); right.className = `proficiency ${level.key}`;
+    const summary = document.createElement('div'), label = document.createElement('strong'), count = document.createElement('span');
+    summary.className = 'proficiency-summary'; label.className = 'proficiency-label'; label.textContent = level.label;
+    count.className = 'difficulty-count'; count.textContent = `${level.meter}/10`; summary.append(label, count);
+    const meter = document.createElement('div'); meter.className = 'mistake-meter'; meter.setAttribute('role', 'progressbar'); meter.setAttribute('aria-label', `${word.word}の苦手度`); meter.setAttribute('aria-valuemin', '0'); meter.setAttribute('aria-valuemax', '10'); meter.setAttribute('aria-valuenow', String(level.meter)); meter.setAttribute('aria-valuetext', `苦手度 ${level.meter}/10、累計${level.misses}ポイント`);
+    const fill = document.createElement('span'); fill.style.width = `${level.meter * 10}%`; meter.append(fill);
+    const scale = document.createElement('div'); scale.className = 'meter-scale'; scale.innerHTML = '<span>0</span><span>10+</span>';
+    right.append(summary, meter, scale); row.append(left, right); $('rows').append(row);
   }
   if (!words.length) $('rows').textContent = '該当する単語はありません。';
   $('more').hidden = words.length <= limit;
