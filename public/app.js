@@ -91,7 +91,7 @@ function render() {
   $('undo').disabled = !last || !sync.ready;
   $('sessionCount').textContent = `今回 ${session} 回回答`;
   $('explanation').hidden = !word;
-  if (renderedWord !== current) { $('definition').textContent = ''; $('explanation').open = false; renderedWord = current; }
+  if (renderedWord !== current) { $('definition').textContent = ''; $('quickDefinition').replaceChildren(); $('quickDefinition').hidden = true; $('word').setAttribute('aria-expanded', 'false'); $('explanation').open = false; renderedWord = current; }
   $('note').value = state.notes[current] || ''; $('note').disabled = !sync.ready;
   if (view === 'list') renderList();
 }
@@ -210,9 +210,17 @@ async function lookupCurrentDefinition() {
   } catch { if (current === id) $('definition').textContent = '説明を取得できませんでした。通信状況を確認するか、メモをご利用ください。'; }
 }
 $('lookup').onclick = lookupCurrentDefinition;
-$('word').onclick = () => {
-  if (!$('explanation').open) $('explanation').open = true;
-  lookupCurrentDefinition();
+$('word').onclick = async () => {
+  const quickDefinition = $('quickDefinition');
+  if (!quickDefinition.hidden) {
+    quickDefinition.hidden = true; $('word').setAttribute('aria-expanded', 'false'); return;
+  }
+  const id = current; if (!id) return;
+  quickDefinition.hidden = false; $('word').setAttribute('aria-expanded', 'true'); quickDefinition.textContent = '読み込み中…';
+  try {
+    const definitions = await getDefinitions(id); if (current !== id) return;
+    showDefinitions(quickDefinition, definitions, 2);
+  } catch { if (current === id) quickDefinition.textContent = '説明を取得できませんでした。通信状況を確認してください。'; }
 };
 
 $('retrySync').onclick = () => sync.sync();
