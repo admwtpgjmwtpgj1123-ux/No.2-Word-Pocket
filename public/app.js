@@ -4,25 +4,18 @@ import { proficiency } from './sync-model.js';
 const $ = id => document.getElementById(id);
 let state = { words: window.SEED, records: {}, notes: {} };
 let current = null, bag = [], last = null, session = 0, limit = 60, view = 'study', noteTimer = null, renderedWord = null;
-const definitionCache = new Map();
 
 async function getDefinitions(id) {
-  if (definitionCache.has(id)) return definitionCache.get(id);
-  const response = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(id), { signal: AbortSignal.timeout(12000) });
-  if (!response.ok) throw Error('definition unavailable');
-  const entries = await response.json(), definitions = [];
-  for (const entry of entries) for (const meaning of entry.meanings || []) for (const item of meaning.definitions || []) {
-    if (definitions.length >= 5) break;
-    definitions.push({partOfSpeech:meaning.partOfSpeech,definition:item.definition,example:item.example || ''});
-  }
-  if (!definitions.length) throw Error('definition unavailable');
-  definitionCache.set(id, definitions); return definitions;
+  const definitions = window.OEWN_DEFINITIONS?.[id];
+  if (!definitions?.length) throw Error('definition unavailable');
+  return definitions;
 }
+const partOfSpeechLabel = value => ({n:'noun',v:'verb',a:'adjective',r:'adverb',s:'adjective'}[value] || value);
 
 function showDefinitions(container, definitions, maximum = 5) {
   container.replaceChildren();
   for (const item of definitions.slice(0, maximum)) {
-    const paragraph = document.createElement('p'); paragraph.textContent = `${item.partOfSpeech}: ${item.definition}`;
+    const paragraph = document.createElement('p'); paragraph.textContent = `${partOfSpeechLabel(item.partOfSpeech)}: ${item.definition}`;
     if (item.example) { const example = document.createElement('em'); example.textContent = item.example; paragraph.append(example); }
     container.append(paragraph);
   }
@@ -140,7 +133,10 @@ function renderList() {
     const record = state.records[word.id], level = proficiency(record), row = document.createElement('div'); row.className = 'row';
     const left = document.createElement('button'), title = document.createElement('strong'), meta = document.createElement('small');
     left.type = 'button'; left.className = 'row-word'; left.setAttribute('aria-expanded', 'false'); left.setAttribute('aria-label', `${word.word}の英語の意味を表示`);
-    title.textContent = word.word; meta.textContent = `No. ${String(word.number).padStart(4, '0')} · Stage ${word.stage}`; left.append(title, meta);
+    title.textContent = word.word; meta.textContent = `No. ${String(word.number).padStart(4, '0')} · Stage ${word.stage}`;
+    const meaning = document.createElement('span'), firstDefinition = window.OEWN_DEFINITIONS?.[word.id]?.[0];
+    meaning.className = 'word-meaning'; meaning.textContent = firstDefinition ? `${partOfSpeechLabel(firstDefinition.partOfSpeech)}: ${firstDefinition.definition}` : 'English definition unavailable';
+    left.append(title, meta, meaning);
     const right = document.createElement('div'); right.className = `proficiency ${level.key}`;
     const summary = document.createElement('div'), label = document.createElement('strong'), count = document.createElement('span');
     summary.className = 'proficiency-summary'; label.className = 'proficiency-label'; label.textContent = level.label;
@@ -199,15 +195,15 @@ $('restore').onchange = async event => {
 };
 
 const details = document.createElement('details'); details.id = 'explanation'; details.className = 'panel';
-details.innerHTML = '<summary>英語の説明・和訳メモ</summary><p class="muted">英語の説明はオンライン辞書から取得します。</p><button id="lookup">英語の説明を読む</button><div id="definition" aria-live="polite"></div><label for="note">和訳・自分用メモ</label><textarea id="note" rows="3" maxlength="5000" placeholder="意味や、覚えるためのヒント"></textarea>';
+details.innerHTML = '<summary>英語の説明・和訳メモ</summary><p class="muted">Open English WordNet 2025の説明を端末内のデータから表示します。</p><button id="lookup">英語の説明を読む</button><div id="definition" aria-live="polite"></div><label for="note">和訳・自分用メモ</label><textarea id="note" rows="3" maxlength="5000" placeholder="意味や、覚えるためのヒント"></textarea>';
 $('study').append(details);
 $('note').oninput = () => { const wordId = current, text = $('note').value; clearTimeout(noteTimer); noteTimer = setTimeout(() => { if (wordId) perform({ type: 'note', wordId, text }); }, 350); };
 async function lookupCurrentDefinition() {
   const id = current; if (!id) return; $('definition').textContent = '読み込み中…';
   try {
     const definitions = await getDefinitions(id); if (current !== id) return; showDefinitions($('definition'), definitions);
-    const source = document.createElement('a'); source.href = 'https://dictionaryapi.dev/'; source.target = '_blank'; source.rel = 'noopener'; source.textContent = '出典: Free Dictionary API'; $('definition').append(source);
-  } catch { if (current === id) $('definition').textContent = '説明を取得できませんでした。通信状況を確認するか、メモをご利用ください。'; }
+    const source = document.createElement('a'); source.href = 'https://en-word.net/'; source.target = '_blank'; source.rel = 'noopener'; source.textContent = '出典: Open English WordNet 2025（CC BY 4.0）'; $('definition').append(source);
+  } catch { if (current === id) $('definition').textContent = 'この単語の英語説明はまだ登録されていません。'; }
 }
 $('lookup').onclick = lookupCurrentDefinition;
 $('word').onclick = async () => {
@@ -220,7 +216,7 @@ $('word').onclick = async () => {
   try {
     const definitions = await getDefinitions(id); if (current !== id) return;
     showDefinitions(quickDefinition, definitions, 2);
-  } catch { if (current === id) quickDefinition.textContent = '説明を取得できませんでした。通信状況を確認してください。'; }
+  } catch { if (current === id) quickDefinition.textContent = 'この単語の英語説明はまだ登録されていません。'; }
 };
 
 $('retrySync').onclick = () => sync.sync();
