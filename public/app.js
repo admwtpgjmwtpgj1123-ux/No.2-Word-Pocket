@@ -120,10 +120,12 @@ function renderList() {
     const summary = document.createElement('div'), label = document.createElement('strong'), count = document.createElement('span');
     summary.className = 'proficiency-summary'; label.className = 'proficiency-label'; label.textContent = level.label;
     count.className = 'difficulty-count'; count.textContent = `${level.meter}/10`; summary.append(label, count);
+    const ratingCounts = document.createElement('div'); ratingCounts.className = 'rating-counts';
+    ratingCounts.innerHTML = `<span class="remembered">✓ ${level.counts.remembered}</span><span class="unsure">△ ${level.counts.unsure}</span><span class="unknown">× ${level.counts.unknown}</span>`;
     const meter = document.createElement('div'); meter.className = 'mistake-meter'; meter.setAttribute('role', 'progressbar'); meter.setAttribute('aria-label', `${word.word}の苦手度`); meter.setAttribute('aria-valuemin', '0'); meter.setAttribute('aria-valuemax', '10'); meter.setAttribute('aria-valuenow', String(level.meter)); meter.setAttribute('aria-valuetext', `苦手度 ${level.meter}/10、累計${level.misses}ポイント`);
     const fill = document.createElement('span'); fill.style.width = `${level.meter * 10}%`; meter.append(fill);
     const scale = document.createElement('div'); scale.className = 'meter-scale'; scale.innerHTML = '<span>0</span><span>10+</span>';
-    right.append(summary, meter, scale); row.append(left, right); $('rows').append(row);
+    right.append(ratingCounts, summary, meter, scale); row.append(left, right); $('rows').append(row);
   }
   if (!words.length) $('rows').textContent = '該当する単語はありません。';
   $('more').hidden = words.length <= limit;

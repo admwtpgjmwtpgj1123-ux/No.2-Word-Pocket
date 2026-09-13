@@ -12,8 +12,10 @@ test('three ratings add zero, one, or two difficulty points and undo the latest 
   const latest = op('answer-three', { type: 'answer', wordId: 'fuel', rating: 'remembered' });
   applyOperation(state, latest);
   assert.deepEqual({ rating: state.records.fuel.rating, misses: state.records.fuel.misses }, { rating: 'remembered', misses: 3 });
+  assert.deepEqual(state.records.fuel.counts, { remembered: 1, unsure: 1, unknown: 1 });
   applyOperation(state, op('undo-three', { type: 'undo', wordId: 'fuel', target: latest.id }));
   assert.deepEqual({ rating: state.records.fuel.rating, misses: state.records.fuel.misses }, { rating: 'unknown', misses: 3 });
+  assert.deepEqual(state.records.fuel.counts, { remembered: 0, unsure: 1, unknown: 1 });
 });
 
 test('stale undo cannot overwrite a newer answer', () => {
@@ -35,9 +37,10 @@ test('migration merges device histories without counting the same old misses twi
 });
 
 test('proficiency uses the requested three levels and caps the meter at ten', () => {
-  assert.deepEqual(proficiency(), { key: 'unlearned', label: '未学習', misses: 0, meter: 0 });
+  assert.deepEqual(proficiency(), { key: 'unlearned', label: '未学習', misses: 0, meter: 0, counts: {remembered:0,unsure:0,unknown:0} });
   assert.equal(proficiency({ known: true, rating: 'remembered', misses: 7 }).label, '覚えた');
   assert.equal(proficiency({ known: false, rating: 'unsure', misses: 3 }).label, '怪しい');
   assert.equal(proficiency({ known: false, rating: 'unknown', misses: 6 }).label, 'わからない');
   assert.equal(proficiency({ known: false, rating: 'unknown', misses: 14 }).meter, 10);
+  assert.deepEqual(proficiency({ known: false, rating: 'unsure', misses: 3 }).counts, { remembered: 0, unsure: 1, unknown: 0 });
 });
