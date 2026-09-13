@@ -83,6 +83,7 @@ function render() {
   stats();
   const word = state.words.find(item => item.id === current), record = state.records[current];
   $('word').textContent = word ? word.word : 'この範囲は完了です';
+  $('word').disabled = !word;
   $('stage').textContent = word ? (word.stage ? `STAGE ${String(word.stage).padStart(2, '0')}` : '追加した単語') : '';
   $('number').textContent = word ? `No. ${String(word.number).padStart(4, '0')}` : '';
   $('record').textContent = word ? (record ? `${proficiency(record).label} · 苦手度 ${Math.min(record.misses,10)}/10${record.misses>10?'（累計 '+record.misses+'）':''}` : 'まだ学習していない単語') : '出題範囲を切り替えて学習を続けられます。';
@@ -201,12 +202,17 @@ const details = document.createElement('details'); details.id = 'explanation'; d
 details.innerHTML = '<summary>英語の説明・和訳メモ</summary><p class="muted">英語の説明はオンライン辞書から取得します。</p><button id="lookup">英語の説明を読む</button><div id="definition" aria-live="polite"></div><label for="note">和訳・自分用メモ</label><textarea id="note" rows="3" maxlength="5000" placeholder="意味や、覚えるためのヒント"></textarea>';
 $('study').append(details);
 $('note').oninput = () => { const wordId = current, text = $('note').value; clearTimeout(noteTimer); noteTimer = setTimeout(() => { if (wordId) perform({ type: 'note', wordId, text }); }, 350); };
-$('lookup').onclick = async () => {
+async function lookupCurrentDefinition() {
   const id = current; if (!id) return; $('definition').textContent = '読み込み中…';
   try {
     const definitions = await getDefinitions(id); if (current !== id) return; showDefinitions($('definition'), definitions);
     const source = document.createElement('a'); source.href = 'https://dictionaryapi.dev/'; source.target = '_blank'; source.rel = 'noopener'; source.textContent = '出典: Free Dictionary API'; $('definition').append(source);
   } catch { if (current === id) $('definition').textContent = '説明を取得できませんでした。通信状況を確認するか、メモをご利用ください。'; }
+}
+$('lookup').onclick = lookupCurrentDefinition;
+$('word').onclick = () => {
+  if (!$('explanation').open) $('explanation').open = true;
+  lookupCurrentDefinition();
 };
 
 $('retrySync').onclick = () => sync.sync();
