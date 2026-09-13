@@ -4,6 +4,29 @@ import { proficiency } from './sync-model.js';
 const $ = id => document.getElementById(id);
 let state = { words: window.SEED, records: {}, notes: {} };
 let current = null, bag = [], last = null, session = 0, limit = 60, view = 'study', noteTimer = null, renderedWord = null;
+const definitionCache = new Map();
+
+async function getDefinitions(id) {
+  if (definitionCache.has(id)) return definitionCache.get(id);
+  const response = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(id), { signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw Error('definition unavailable');
+  const entries = await response.json(), definitions = [];
+  for (const entry of entries) for (const meaning of entry.meanings || []) for (const item of meaning.definitions || []) {
+    if (definitions.length >= 5) break;
+    definitions.push({partOfSpeech:meaning.partOfSpeech,definition:item.definition,example:item.example || ''});
+  }
+  if (!definitions.length) throw Error('definition unavailable');
+  definitionCache.set(id, definitions); return definitions;
+}
+
+function showDefinitions(container, definitions, maximum = 5) {
+  container.replaceChildren();
+  for (const item of definitions.slice(0, maximum)) {
+    const paragraph = document.createElement('p'); paragraph.textContent = `${item.partOfSpeech}: ${item.definition}`;
+    if (item.example) { const example = document.createElement('em'); example.textContent = item.example; paragraph.append(example); }
+    container.append(paragraph);
+  }
+}
 
 function notice(message) { $('notice').textContent = message; }
 function setSyncStatus(message, synced) {
@@ -114,7 +137,8 @@ function renderList() {
   $('listCount').textContent = `${words.length} 語`; $('rows').replaceChildren();
   for (const word of words.slice(0, limit)) {
     const record = state.records[word.id], level = proficiency(record), row = document.createElement('div'); row.className = 'row';
-    const left = document.createElement('div'), title = document.createElement('strong'), meta = document.createElement('small');
+    const left = document.createElement('button'), title = document.createElement('strong'), meta = document.createElement('small');
+    left.type = 'button'; left.className = 'row-word'; left.setAttribute('aria-expanded', 'false'); left.setAttribute('aria-label', `${word.word}の英語の意味を表示`);
     title.textContent = word.word; meta.textContent = `No. ${String(word.number).padStart(4, '0')} · Stage ${word.stage}`; left.append(title, meta);
     const right = document.createElement('div'); right.className = `proficiency ${level.key}`;
     const summary = document.createElement('div'), label = document.createElement('strong'), count = document.createElement('span');
@@ -125,7 +149,14 @@ function renderList() {
     const meter = document.createElement('div'); meter.className = 'mistake-meter'; meter.setAttribute('role', 'progressbar'); meter.setAttribute('aria-label', `${word.word}の苦手度`); meter.setAttribute('aria-valuemin', '0'); meter.setAttribute('aria-valuemax', '10'); meter.setAttribute('aria-valuenow', String(level.meter)); meter.setAttribute('aria-valuetext', `苦手度 ${level.meter}/10、累計${level.misses}ポイント`);
     const fill = document.createElement('span'); fill.style.width = `${level.meter * 10}%`; meter.append(fill);
     const scale = document.createElement('div'); scale.className = 'meter-scale'; scale.innerHTML = '<span>0</span><span>10+</span>';
-    right.append(ratingCounts, summary, meter, scale); row.append(left, right); $('rows').append(row);
+    const listDefinition = document.createElement('div'); listDefinition.className = 'list-definition'; listDefinition.hidden = true; listDefinition.setAttribute('aria-live', 'polite');
+    left.onclick = async () => {
+      if (!listDefinition.hidden) { listDefinition.hidden = true; left.setAttribute('aria-expanded', 'false'); return; }
+      listDefinition.hidden = false; left.setAttribute('aria-expanded', 'true'); listDefinition.textContent = '読み込み中…';
+      try { showDefinitions(listDefinition, await getDefinitions(word.id), 2); }
+      catch { listDefinition.textContent = '説明を取得できませんでした。通信状況を確認してください。'; }
+    };
+    right.append(ratingCounts, summary, meter, scale); row.append(left, right, listDefinition); $('rows').append(row);
   }
   if (!words.length) $('rows').textContent = '該当する単語はありません。';
   $('more').hidden = words.length <= limit;
@@ -173,13 +204,8 @@ $('note').oninput = () => { const wordId = current, text = $('note').value; clea
 $('lookup').onclick = async () => {
   const id = current; if (!id) return; $('definition').textContent = '読み込み中…';
   try {
-    const response = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(id), { signal: AbortSignal.timeout(12000) }); if (!response.ok) throw Error();
-    const entries = await response.json(); if (current !== id) return; $('definition').replaceChildren(); let count = 0;
-    for (const entry of entries) for (const meaning of entry.meanings || []) for (const definition of (meaning.definitions || []).slice(0, 2)) {
-      if (count++ >= 5) continue; const paragraph = document.createElement('p'); paragraph.textContent = `${meaning.partOfSpeech}: ${definition.definition}`;
-      if (definition.example) { const example = document.createElement('em'); example.textContent = '\n' + definition.example; paragraph.append(example); } $('definition').append(paragraph);
-    }
-    if (!count) throw Error(); const source = document.createElement('a'); source.href = 'https://dictionaryapi.dev/'; source.target = '_blank'; source.rel = 'noopener'; source.textContent = '出典: Free Dictionary API'; $('definition').append(source);
+    const definitions = await getDefinitions(id); if (current !== id) return; showDefinitions($('definition'), definitions);
+    const source = document.createElement('a'); source.href = 'https://dictionaryapi.dev/'; source.target = '_blank'; source.rel = 'noopener'; source.textContent = '出典: Free Dictionary API'; $('definition').append(source);
   } catch { if (current === id) $('definition').textContent = '説明を取得できませんでした。通信状況を確認するか、メモをご利用ください。'; }
 };
 
