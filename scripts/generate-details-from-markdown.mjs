@@ -3,10 +3,6 @@ import {readFile,writeFile} from 'node:fs/promises';
 const [input, output] = process.argv.slice(2);
 if (!input || !output) throw Error('Usage: node scripts/generate-details-from-markdown.mjs INPUT_MARKDOWN OUTPUT_FILE');
 const source = await readFile(input, 'utf8'), words = JSON.parse((await readFile('public/words.js', 'utf8')).replace(/^window.SEED=/, '').replace(/;\s*$/, '')), sourceDetails = {};
-const supplementalDetails = {
-  agent: 'a person who acts for or represents another person or organization',
-  lift: 'to raise something to a higher position',
-};
 for (const line of source.split(/\r?\n/)) {
   if (!line.startsWith('|') || line.includes('| No. |')) continue;
   const cells = line.split('|').map(cell => cell.trim());
@@ -19,7 +15,7 @@ for (const line of source.split(/\r?\n/)) {
 }
 if (Object.keys(sourceDetails).length !== 1000) throw Error(`1,000語ではありません: ${Object.keys(sourceDetails).length}`);
 const details = Object.fromEntries(words.map(({id,word}) => {
-  const definition = sourceDetails[id] || supplementalDetails[id];
+  const definition = sourceDetails[id];
   if (!definition) throw Error(`説明がありません: ${word}`);
   return [id, {definition, example:`You may see the word “${word}” in English texts.`}];
 }));

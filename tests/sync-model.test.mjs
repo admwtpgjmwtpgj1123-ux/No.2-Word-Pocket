@@ -38,6 +38,18 @@ test('migration merges device histories without counting the same old misses twi
   assert.doesNotThrow(() => validateState(state));
 });
 
+test('vocabulary correction changes agent and lift while keeping their learning data', () => {
+  const oldWords = [{ id: 'agent', word: 'agent', stage: 4, number: 378 }, { id: 'lift', word: 'lift', stage: 6, number: 548 }];
+  const state = emptyState(oldWords);
+  state.records.agent = { known: false, rating: 'unknown', misses: 4, counts: { remembered: 0, unsure: 0, unknown: 2 } };
+  state.notes.lift = '覚え直す';
+  applyOperation(state, op('correct-vocabulary', { type: 'correctVocabulary' }));
+  assert.deepEqual(state.words.map(({ id, word }) => ({ id, word })), [{ id: 'lag', word: 'lag' }, { id: 'rift', word: 'rift' }]);
+  assert.equal(state.records.lag.misses, 4);
+  assert.equal(state.notes.rift, '覚え直す');
+  assert.doesNotThrow(() => validateState(state));
+});
+
 test('proficiency uses the requested three levels and caps the meter at ten', () => {
   assert.deepEqual(proficiency(), { key: 'unlearned', label: '未学習', misses: 0, meter: 0, counts: {remembered:0,unsure:0,unknown:0} });
   assert.equal(proficiency({ known: true, rating: 'remembered', misses: 7 }).label, '覚えた');

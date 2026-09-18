@@ -47,7 +47,9 @@ export class SyncEngine {
           try{const old=cleanState(JSON.parse(legacy));this.queue.unshift({id:crypto.randomUUID(),type:'migrate',state:old});}
           catch{this.onWarning('以前のデータを自動で引き継げませんでした。元のデータは端末に残しています。');}
         }
-        this.base=result.state;this.persist();
+        this.base=result.state;
+        if(this.base.words.some(word=>word.id==='agent'||word.id==='lift')&&!this.queue.some(op=>op.type==='correctVocabulary'))this.queue.unshift({id:crypto.randomUUID(),type:'correctVocabulary'});
+        this.persist();
       }
       if(this.queue.length) {
         while(this.queue.length) {

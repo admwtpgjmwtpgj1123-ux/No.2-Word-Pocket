@@ -6,6 +6,7 @@ const own = (object, key) => Object.hasOwn(object, key);
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 const identifier = value => typeof value === 'string' && value.length > 0 && value.length < 300 && value !== '__proto__';
 const ratings = ['remembered','unsure','unknown'];
+const vocabularyCorrections = {agent:{id:'lag',word:'lag'},lift:{id:'rift',word:'rift'}};
 const validDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const inferredCounts = record => {
   if (object(record.counts)) return Object.fromEntries(ratings.map(key => [key, record.counts[key] || 0]));
@@ -26,7 +27,19 @@ export function validateState(value) {
 }
 export function cleanState(value) {
   validateState(value);
-  return {words:value.words.map(({id,word,stage,number})=>({id,word,stage,number})),records:Object.fromEntries(Object.entries(value.records).map(([id,r])=>[id,{known:r.known,rating:r.rating || (r.known?'remembered':'unknown'),misses:r.misses,counts:inferredCounts(r)}])),notes:{...value.notes},activity:Object.fromEntries(Object.entries(value.activity || {}).map(([day,counts])=>[day,{tested:counts.tested,remembered:counts.remembered}]))};
+  const cleaned={words:value.words.map(({id,word,stage,number})=>({id,word,stage,number})),records:Object.fromEntries(Object.entries(value.records).map(([id,r])=>[id,{known:r.known,rating:r.rating || (r.known?'remembered':'unknown'),misses:r.misses,counts:inferredCounts(r)}])),notes:{...value.notes},activity:Object.fromEntries(Object.entries(value.activity || {}).map(([day,counts])=>[day,{tested:counts.tested,remembered:counts.remembered}]))};
+  correctVocabulary(cleaned);
+  return cleaned;
+}
+function correctVocabulary(state) {
+  for (const [oldId,replacement] of Object.entries(vocabularyCorrections)) {
+    const index=state.words.findIndex(word=>word.id===oldId);
+    if (index<0) continue;
+    if (state.words.some(word=>word.id===replacement.id)) state.words.splice(index,1);
+    else state.words[index]={...state.words[index],...replacement};
+    if (own(state.records,oldId)) {if (!own(state.records,replacement.id)) state.records[replacement.id]=state.records[oldId];delete state.records[oldId];}
+    if (own(state.notes,oldId)) {if (!own(state.notes,replacement.id)) state.notes[replacement.id]=state.notes[oldId];delete state.notes[oldId];}
+  }
 }
 export function proficiency(record) {
   if (!record) return { key: 'unlearned', label: '未学習', misses: 0, meter: 0, counts: {remembered:0,unsure:0,unknown:0} };
@@ -43,6 +56,7 @@ export function validateOperation(op) {
     case 'note': if (typeof op.text !== 'string' || op.text.length > 5000) throw Error('メモは5,000文字以内にしてください。'); break;
     case 'add': if (!Array.isArray(op.words) || op.words.length > 5000 || op.words.some(w=>typeof w !== 'string' || !identifier(w.toLowerCase()))) throw Error('追加する単語の形式が正しくありません。'); break;
     case 'migrate': case 'restore': validateState(op.state); break;
+    case 'correctVocabulary': break;
     default: throw Error('対応していない操作です。');
   }
 }
@@ -70,9 +84,11 @@ export function applyOperation(state, op) {
     for (const word of op.words) if (!ids.has(word.toLowerCase())) {
       state.words.push({id:word.toLowerCase(),word,stage:0,number:++number});ids.add(word.toLowerCase());
     }
+  } else if (op.type === 'correctVocabulary') {
+    correctVocabulary(state);
   } else if (op.type === 'restore') {
     const restored = cleanState(op.state);
-    state.words=restored.words;state.records=restored.records;state.notes=restored.notes;
+    state.words=restored.words;state.records=restored.records;state.notes=restored.notes;state.activity=restored.activity;
   } else if (op.type === 'migrate') {
     const incoming = cleanState(op.state), ids = new Set(state.words.map(w=>w.id));
     for (const word of incoming.words) if (!ids.has(word.id)) {state.words.push(word);ids.add(word.id);}
