@@ -7,15 +7,17 @@ const op = (id, fields) => ({ id: id.padEnd(10, 'x'), ...fields });
 
 test('three ratings add zero, one, or two difficulty points and undo the latest answer', () => {
   const state = emptyState(words);
-  applyOperation(state, op('answer-one', { type: 'answer', wordId: 'fuel', rating: 'unsure' }));
-  applyOperation(state, op('answer-two', { type: 'answer', wordId: 'fuel', rating: 'unknown' }));
-  const latest = op('answer-three', { type: 'answer', wordId: 'fuel', rating: 'remembered' });
+  applyOperation(state, op('answer-one', { type: 'answer', wordId: 'fuel', rating: 'unsure', day: '2026-09-19' }));
+  applyOperation(state, op('answer-two', { type: 'answer', wordId: 'fuel', rating: 'unknown', day: '2026-09-19' }));
+  const latest = op('answer-three', { type: 'answer', wordId: 'fuel', rating: 'remembered', day: '2026-09-20' });
   applyOperation(state, latest);
   assert.deepEqual({ rating: state.records.fuel.rating, misses: state.records.fuel.misses }, { rating: 'remembered', misses: 3 });
   assert.deepEqual(state.records.fuel.counts, { remembered: 1, unsure: 1, unknown: 1 });
+  assert.deepEqual(state.activity, {'2026-09-19':{tested:2,remembered:0},'2026-09-20':{tested:1,remembered:1}});
   applyOperation(state, op('undo-three', { type: 'undo', wordId: 'fuel', target: latest.id }));
   assert.deepEqual({ rating: state.records.fuel.rating, misses: state.records.fuel.misses }, { rating: 'unknown', misses: 3 });
   assert.deepEqual(state.records.fuel.counts, { remembered: 0, unsure: 1, unknown: 1 });
+  assert.deepEqual(state.activity, {'2026-09-19':{tested:2,remembered:0}});
 });
 
 test('stale undo cannot overwrite a newer answer', () => {

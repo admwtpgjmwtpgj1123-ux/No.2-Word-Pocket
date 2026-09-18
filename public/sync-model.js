@@ -1,30 +1,32 @@
 // Shared reducer: browser optimism and server commits use identical rules.
 export function emptyState(words) {
-  return { words: structuredClone(words), records: {}, notes: {} };
+  return { words: structuredClone(words), records: {}, notes: {}, activity: {} };
 }
 const own = (object, key) => Object.hasOwn(object, key);
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 const identifier = value => typeof value === 'string' && value.length > 0 && value.length < 300 && value !== '__proto__';
 const ratings = ['remembered','unsure','unknown'];
+const validDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const inferredCounts = record => {
   if (object(record.counts)) return Object.fromEntries(ratings.map(key => [key, record.counts[key] || 0]));
   const latest = record.rating || (record.known ? 'remembered' : 'unknown');
   return {remembered:latest==='remembered'?1:0,unsure:latest==='unsure'?1:0,unknown:latest==='unknown'?1:0};
 };
 export function validateState(value) {
-  if (!object(value) || !Array.isArray(value.words) || !value.words.length || value.words.length > 10000 || !object(value.records) || !object(value.notes || {})) throw Error('単語データの形式が正しくありません。');
+  if (!object(value) || !Array.isArray(value.words) || !value.words.length || value.words.length > 10000 || !object(value.records) || !object(value.notes || {}) || !object(value.activity || {})) throw Error('単語データの形式が正しくありません。');
   const ids = new Set();
   for (const w of value.words) {
     if (!object(w) || !identifier(w.id) || typeof w.word !== 'string' || w.id !== w.word.toLowerCase() || !Number.isSafeInteger(w.number) || w.number < 0 || !Number.isSafeInteger(w.stage) || w.stage < 0 || w.stage > 10 || ids.has(w.id)) throw Error('単語データの形式が正しくありません。');
     ids.add(w.id);
   }
   for (const [id,r] of Object.entries(value.records)) if (!ids.has(id) || !object(r) || typeof r.known !== 'boolean' || r.rating != null && !ratings.includes(r.rating) || !Number.isSafeInteger(r.misses) || r.misses < 0 || r.misses > 1000000000 || r.counts != null && (!object(r.counts) || ratings.some(key => !Number.isSafeInteger(r.counts[key] || 0) || (r.counts[key] || 0) < 0 || (r.counts[key] || 0) > 1000000000))) throw Error('学習履歴の形式が正しくありません。');
+  for (const [day,counts] of Object.entries(value.activity || {})) if (!validDay(day) || !object(counts) || !Number.isSafeInteger(counts.tested) || counts.tested < 0 || !Number.isSafeInteger(counts.remembered) || counts.remembered < 0 || counts.remembered > counts.tested) throw Error('学習履歴の形式が正しくありません。');
   for (const [id,note] of Object.entries(value.notes || {})) if (!ids.has(id) || typeof note !== 'string' || note.length > 5000) throw Error('メモは5,000文字以内にしてください。');
   return true;
 }
 export function cleanState(value) {
   validateState(value);
-  return {words:value.words.map(({id,word,stage,number})=>({id,word,stage,number})),records:Object.fromEntries(Object.entries(value.records).map(([id,r])=>[id,{known:r.known,rating:r.rating || (r.known?'remembered':'unknown'),misses:r.misses,counts:inferredCounts(r)}])),notes:{...value.notes}};
+  return {words:value.words.map(({id,word,stage,number})=>({id,word,stage,number})),records:Object.fromEntries(Object.entries(value.records).map(([id,r])=>[id,{known:r.known,rating:r.rating || (r.known?'remembered':'unknown'),misses:r.misses,counts:inferredCounts(r)}])),notes:{...value.notes},activity:Object.fromEntries(Object.entries(value.activity || {}).map(([day,counts])=>[day,{tested:counts.tested,remembered:counts.remembered}]))};
 }
 export function proficiency(record) {
   if (!record) return { key: 'unlearned', label: '未学習', misses: 0, meter: 0, counts: {remembered:0,unsure:0,unknown:0} };
@@ -36,7 +38,7 @@ export function validateOperation(op) {
   if (!object(op) || typeof op.id !== 'string' || !/^[a-zA-Z0-9_-]{10,100}$/.test(op.id)) throw Error('操作IDが正しくありません。');
   if (['answer','undo','note'].includes(op.type) && !identifier(op.wordId)) throw Error('対象の単語が正しくありません。');
   switch (op.type) {
-    case 'answer': if (!['remembered','unsure','unknown'].includes(op.rating) && typeof op.known !== 'boolean') throw Error('判定が正しくありません。'); break;
+    case 'answer': if (!['remembered','unsure','unknown'].includes(op.rating) && typeof op.known !== 'boolean' || op.day != null && !validDay(op.day)) throw Error('判定が正しくありません。'); break;
     case 'undo': if (typeof op.target !== 'string' || !/^[a-zA-Z0-9_-]{10,100}$/.test(op.target)) throw Error('取り消す操作が正しくありません。'); break;
     case 'note': if (typeof op.text !== 'string' || op.text.length > 5000) throw Error('メモは5,000文字以内にしてください。'); break;
     case 'add': if (!Array.isArray(op.words) || op.words.length > 5000 || op.words.some(w=>typeof w !== 'string' || !identifier(w.toLowerCase()))) throw Error('追加する単語の形式が正しくありません。'); break;
@@ -53,10 +55,12 @@ export function applyOperation(state, op) {
     const points = rating === 'remembered' ? 0 : rating === 'unsure' ? 1 : 2;
     const counts = before ? inferredCounts(before) : {remembered:0,unsure:0,unknown:0};
     counts[rating]++;
-    state.records[op.wordId] = {known:rating==='remembered',rating,misses:(before?.misses || 0)+points,counts,_last:op.id,_previous:before?{known:before.known,rating:before.rating,misses:before.misses,counts:inferredCounts(before),_last:before._last}:null};
+    if (op.day) { state.activity ||= {}; const activity = state.activity[op.day] || {tested:0,remembered:0}; activity.tested++; if (rating === 'remembered') activity.remembered++; state.activity[op.day] = activity; }
+    state.records[op.wordId] = {known:rating==='remembered',rating,misses:(before?.misses || 0)+points,counts,_answeredOn:op.day || null,_last:op.id,_previous:before?{known:before.known,rating:before.rating,misses:before.misses,counts:inferredCounts(before),_answeredOn:before._answeredOn || null,_last:before._last}:null};
   } else if (op.type === 'undo') {
     const r = state.records[op.wordId];
     if (!r || r._last !== op.target) return 'この単語は別の操作で更新されたため、取り消しませんでした。';
+    if (r._answeredOn && state.activity?.[r._answeredOn]) { const activity = state.activity[r._answeredOn]; activity.tested--; if (r.rating === 'remembered') activity.remembered--; if (!activity.tested) delete state.activity[r._answeredOn]; }
     if (r._previous) state.records[op.wordId] = {...r._previous,_last:op.id};
     else delete state.records[op.wordId];
   } else if (op.type === 'note') state.notes[op.wordId] = op.text;
@@ -81,6 +85,11 @@ export function applyOperation(state, op) {
       }
     }
     for (const [id,note] of Object.entries(incoming.notes)) if (!own(state.notes,id)) state.notes[id]=note;
+    state.activity ||= {};
+    for (const [day,counts] of Object.entries(incoming.activity || {})) {
+      const current = state.activity[day] || {tested:0,remembered:0};
+      state.activity[day] = {tested:Math.max(current.tested,counts.tested),remembered:Math.max(current.remembered,counts.remembered)};
+    }
   }
   validateState(state);
   return null;

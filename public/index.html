@@ -82,6 +82,10 @@
       <div id="progressBars" class="progress-bars"></div>
     </div>
     <div id="progressDetails" class="progress-details"></div>
+    <div class="activity-head"><h2>学習の記録</h2><select id="activityRange" aria-label="表示期間"><option value="7">1週間</option><option value="30" selected>1か月</option><option value="90">3か月</option></select></div>
+    <p class="muted">その日に回答した回数と、「覚えた」を選んだ回数です。</p>
+    <div class="activity-legend"><span><i class="tested-dot"></i>回答</span><span><i class="remembered-dot"></i>覚えた</span><strong id="activitySummary"></strong></div>
+    <div class="activity-chart" role="img" aria-label="日ごとの学習記録グラフ"><div id="activityBars" class="activity-bars-grid"></div></div>
   </section>
   <section id="data" hidden>
     <h1>学習データ</h1>

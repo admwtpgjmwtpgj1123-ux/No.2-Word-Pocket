@@ -4,6 +4,7 @@ import { proficiency } from './sync-model.js';
 const $ = id => document.getElementById(id);
 let state = { words: window.SEED, records: {}, notes: {} };
 let current = null, bag = [], last = null, session = 0, limit = 60, view = 'study', noteTimer = null, renderedWord = null;
+const dateKey = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 
 async function getDefinitions(id) {
   const definitions = window.OEWN_DEFINITIONS?.[id];
@@ -102,7 +103,7 @@ function perform(fields) {
 }
 function answer(rating) {
   if (!current) return;
-  const wordId = current, operation = perform({ type: 'answer', wordId, rating });
+  const wordId = current, day = dateKey(new Date()), operation = perform({ type: 'answer', wordId, rating, day });
   if (!operation) return;
   last = { wordId, operationId: operation.id, bag: [...bag] }; session++; next();
 }
@@ -148,7 +149,31 @@ function renderProgress() {
     column.append(value, track, label); $('progressBars').append(column);
     const detail = document.createElement('div'); detail.className = 'progress-detail'; detail.textContent = `Stage ${item.stage}　${item.understood}/${item.total} 語　${item.percent}%`; $('progressDetails').append(detail);
   }
+  renderActivity();
 }
+
+function renderActivity() {
+  const days = Number($('activityRange').value), today = new Date(), entries = [];
+  for (let offset = days - 1; offset >= 0; offset--) {
+    const date = new Date(today); date.setDate(today.getDate() - offset);
+    const day = dateKey(date), counts = state.activity?.[day] || {tested:0,remembered:0};
+    entries.push({day, label:`${date.getMonth()+1}/${date.getDate()}`, ...counts});
+  }
+  const maximum = Math.max(1, ...entries.map(item => item.tested));
+  $('activityBars').replaceChildren();
+  for (const [index, item] of entries.entries()) {
+    const column = document.createElement('div'); column.className = 'activity-column';
+    const bars = document.createElement('div'); bars.className = 'activity-bars'; bars.setAttribute('aria-label', `${item.day}: 回答 ${item.tested} 回、覚えた ${item.remembered} 回`);
+    const tested = document.createElement('span'); tested.className = 'tested-bar'; tested.style.height = `${item.tested / maximum * 100}%`;
+    const remembered = document.createElement('span'); remembered.className = 'remembered-bar'; remembered.style.height = `${item.remembered / maximum * 100}%`;
+    bars.append(tested, remembered);
+    const label = document.createElement('small'); label.textContent = days === 7 || index === 0 || index === entries.length - 1 || index % (days === 30 ? 5 : 15) === 0 ? item.label : '';
+    column.append(bars, label); $('activityBars').append(column);
+  }
+  const totals = entries.reduce((sum, item) => ({tested:sum.tested + item.tested, remembered:sum.remembered + item.remembered}), {tested:0,remembered:0});
+  $('activitySummary').textContent = `${days}日間：回答 ${totals.tested} 回・覚えた ${totals.remembered} 回`;
+}
+$('activityRange').onchange = renderActivity;
 
 function renderList() {
   const query = $('search').value.trim().toLowerCase(), filter = $('filter').value;
