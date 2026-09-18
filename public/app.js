@@ -45,6 +45,12 @@ function pool() {
 
 function next() {
   const allowed = pool();
+  if ($('mode').value === 'ordered') {
+    const currentNumber = state.words.find(word => word.id === current)?.number ?? -1;
+    const ordered = [...allowed].sort((a, b) => a.number - b.number);
+    current = (ordered.find(word => word.number > currentNumber) || ordered[0])?.id || null;
+    render(); return;
+  }
   if ($('mode').value === 'priority') {
     const threshold = Number($('threshold').value) || 3;
     const preferred = allowed.filter(word => { const record = state.records[word.id]; return record && !record.known && record.misses >= threshold; });
@@ -87,6 +93,7 @@ function render() {
   if (renderedWord !== current) { $('definition').textContent = ''; $('quickDefinition').replaceChildren(); $('quickDefinition').hidden = true; $('word').setAttribute('aria-expanded', 'false'); $('explanation').open = false; renderedWord = current; }
   $('note').value = state.notes[current] || ''; $('note').disabled = !sync.ready;
   if (view === 'list') renderList();
+  if (view === 'progress') renderProgress();
 }
 
 function perform(fields) {
@@ -108,18 +115,40 @@ $('undo').onclick = () => {
   if (!perform({ type: 'undo', wordId: previous.wordId, target: previous.operationId })) return;
   current = previous.wordId; bag = previous.bag; session = Math.max(0, session - 1); last = null; render();
 };
-$('scope').onchange = () => { bag = []; last = null; next(); };
-$('studyStage').onchange = () => { bag = []; last = null; next(); };
-$('mode').onchange = () => { $('priorityOptions').hidden = $('mode').value !== 'priority'; bag = []; last = null; next(); };
+$('scope').onchange = () => { bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
+$('studyStage').onchange = () => { bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
+$('mode').onchange = () => { $('priorityOptions').hidden = $('mode').value !== 'priority'; bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
 $('threshold').onchange = () => { $('threshold').value = String(Math.max(1, Math.min(10, Math.round(Number($('threshold').value) || 3)))); bag = []; last = null; next(); };
 
 function navigate(name) {
   view = name;
-  for (const candidate of ['study', 'list', 'data']) { $(candidate).hidden = candidate !== name; $(candidate + 'Tab').removeAttribute('aria-current'); }
+  for (const candidate of ['study', 'list', 'progress', 'data']) { $(candidate).hidden = candidate !== name; $(candidate + 'Tab').removeAttribute('aria-current'); }
   $(name + 'Tab').setAttribute('aria-current', 'page');
   if (name === 'list') renderList();
+  if (name === 'progress') renderProgress();
 }
-for (const name of ['study', 'list', 'data']) $(name + 'Tab').onclick = () => navigate(name);
+for (const name of ['study', 'list', 'progress', 'data']) $(name + 'Tab').onclick = () => navigate(name);
+
+function renderProgress() {
+  const stages = Array.from({length:10}, (_, index) => {
+    const stage = index + 1, words = state.words.filter(word => word.stage === stage);
+    const understood = words.filter(word => proficiency(state.records[word.id]).key === 'remembered').length;
+    return {stage, total:words.length, understood, percent:words.length ? Math.round(understood / words.length * 100) : 0};
+  });
+  const totals = stages.reduce((sum, item) => ({understood:sum.understood + item.understood, total:sum.total + item.total}), {understood:0,total:0});
+  const overall = totals.total ? Math.round(totals.understood / totals.total * 100) : 0;
+  $('overallProgress').textContent = `全体 ${overall}%`;
+  $('progressBars').replaceChildren(); $('progressDetails').replaceChildren();
+  for (const item of stages) {
+    const column = document.createElement('div'); column.className = 'chart-column';
+    const value = document.createElement('strong'); value.textContent = `${item.percent}%`;
+    const track = document.createElement('div'); track.className = 'chart-track';
+    const fill = document.createElement('span'); fill.style.height = `${item.percent}%`; track.append(fill);
+    const label = document.createElement('span'); label.textContent = `S${item.stage}`;
+    column.append(value, track, label); $('progressBars').append(column);
+    const detail = document.createElement('div'); detail.className = 'progress-detail'; detail.textContent = `Stage ${item.stage}　${item.understood}/${item.total} 語　${item.percent}%`; $('progressDetails').append(detail);
+  }
+}
 
 function renderList() {
   const query = $('search').value.trim().toLowerCase(), filter = $('filter').value;

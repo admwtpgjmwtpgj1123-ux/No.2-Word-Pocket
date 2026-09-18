@@ -22,6 +22,7 @@
   <nav aria-label="画面">
     <button id="studyTab" aria-current="page">学習する</button>
     <button id="listTab">単語一覧</button>
+    <button id="progressTab">理解度</button>
     <button id="dataTab">データ</button>
   </nav>
   <div id="notice" role="status"></div>
@@ -36,7 +37,7 @@
     </div>
     <div class="modepicker">
       <label for="mode">出題モード</label>
-      <select id="mode"><option value="random">ランダム</option><option value="priority">苦手優先</option></select>
+      <select id="mode"><option value="random">ランダム</option><option value="ordered">番号順</option><option value="priority">苦手優先</option></select>
       <div id="priorityOptions" hidden>
         <label for="threshold">苦手度 <input id="threshold" type="number" min="1" max="10" step="1" value="3" inputmode="numeric"> 以上を優先</label>
         <p>最後が「怪しい・わからない」で、指定した苦手度以上の単語を約80%の確率で出題します。</p>
@@ -72,6 +73,15 @@
       <select id="sort" aria-label="並び順"><option value="mistakes">苦手度が高い順</option><option value="number">単語番号順</option><option value="alpha">アルファベット順</option></select>
     </div>
     <div id="rows"></div><button id="more" class="wide">もっと表示</button>
+  </section>
+  <section id="progress" hidden>
+    <div class="sectionhead"><h1>理解度</h1><span id="overallProgress"></span></div>
+    <p class="muted">各ステージで、最後の判定が「覚えた」の単語の割合です。</p>
+    <div class="progress-chart" role="img" aria-label="ステージごとの理解度グラフ">
+      <div class="chart-scale" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
+      <div id="progressBars" class="progress-bars"></div>
+    </div>
+    <div id="progressDetails" class="progress-details"></div>
   </section>
   <section id="data" hidden>
     <h1>学習データ</h1>
