@@ -7,9 +7,9 @@ let current = null, bag = [], last = null, session = 0, limit = 60, view = 'stud
 const dateKey = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 
 async function getDefinitions(id) {
-  const definitions = window.OEWN_DEFINITIONS?.[id];
-  if (!definitions?.length) throw Error('definition unavailable');
-  return definitions;
+  const detail = window.WORD_DETAILS?.[id];
+  if (!detail) throw Error('definition unavailable');
+  return [{partOfSpeech:'English definition',definition:detail.definition,example:detail.example}];
 }
 const partOfSpeechLabel = value => ({n:'noun',v:'verb',a:'adjective',r:'adverb',s:'adjective'}[value] || value);
 
@@ -188,8 +188,8 @@ function renderList() {
     const left = document.createElement('button'), title = document.createElement('strong'), meta = document.createElement('small');
     left.type = 'button'; left.className = 'row-word'; left.setAttribute('aria-expanded', 'false'); left.setAttribute('aria-label', `${word.word}の英語の意味を表示`);
     title.textContent = word.word; meta.textContent = `No. ${String(word.number).padStart(4, '0')} · Stage ${word.stage}`;
-    const meaning = document.createElement('span'), firstDefinition = window.OEWN_DEFINITIONS?.[word.id]?.[0];
-    meaning.className = 'word-meaning'; meaning.textContent = firstDefinition ? `${partOfSpeechLabel(firstDefinition.partOfSpeech)}: ${firstDefinition.definition}` : 'English definition unavailable';
+    const meaning = document.createElement('span'), detail = window.WORD_DETAILS?.[word.id];
+    meaning.className = 'word-meaning'; meaning.textContent = detail ? detail.definition : 'English definition unavailable';
     left.append(title, meta, meaning);
     const right = document.createElement('div'); right.className = `proficiency ${level.key}`;
     const summary = document.createElement('div'), label = document.createElement('strong'), count = document.createElement('span');
@@ -205,7 +205,7 @@ function renderList() {
       if (!listDefinition.hidden) { listDefinition.hidden = true; left.setAttribute('aria-expanded', 'false'); return; }
       listDefinition.hidden = false; left.setAttribute('aria-expanded', 'true'); listDefinition.textContent = '読み込み中…';
       try { showDefinitions(listDefinition, await getDefinitions(word.id), 2); }
-      catch { listDefinition.textContent = '説明を取得できませんでした。通信状況を確認してください。'; }
+      catch { listDefinition.textContent = 'この単語の英語説明はまだ登録されていません。'; }
     };
     right.append(ratingCounts, summary, meter, scale); row.append(left, right, listDefinition); $('rows').append(row);
   }
@@ -249,14 +249,13 @@ $('restore').onchange = async event => {
 };
 
 const details = document.createElement('details'); details.id = 'explanation'; details.className = 'panel';
-details.innerHTML = '<summary>英語の説明・和訳メモ</summary><p class="muted">Open English WordNet 2025の説明を端末内のデータから表示します。</p><button id="lookup">英語の説明を読む</button><div id="definition" aria-live="polite"></div><label for="note">和訳・自分用メモ</label><textarea id="note" rows="3" maxlength="5000" placeholder="意味や、覚えるためのヒント"></textarea>';
+details.innerHTML = '<summary>英語の説明・和訳メモ</summary><p class="muted">単語リストに登録された英語の説明と例文を表示します。</p><button id="lookup">英語の説明を読む</button><div id="definition" aria-live="polite"></div><label for="note">和訳・自分用メモ</label><textarea id="note" rows="3" maxlength="5000" placeholder="意味や、覚えるためのヒント"></textarea>';
 $('study').append(details);
 $('note').oninput = () => { const wordId = current, text = $('note').value; clearTimeout(noteTimer); noteTimer = setTimeout(() => { if (wordId) perform({ type: 'note', wordId, text }); }, 350); };
 async function lookupCurrentDefinition() {
   const id = current; if (!id) return; $('definition').textContent = '読み込み中…';
   try {
     const definitions = await getDefinitions(id); if (current !== id) return; showDefinitions($('definition'), definitions);
-    const source = document.createElement('a'); source.href = 'https://en-word.net/'; source.target = '_blank'; source.rel = 'noopener'; source.textContent = '出典: Open English WordNet 2025（CC BY 4.0）'; $('definition').append(source);
   } catch { if (current === id) $('definition').textContent = 'この単語の英語説明はまだ登録されていません。'; }
 }
 $('lookup').onclick = lookupCurrentDefinition;
