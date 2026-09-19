@@ -7,7 +7,7 @@ const object = value => value && typeof value === 'object' && !Array.isArray(val
 const identifier = value => typeof value === 'string' && value.length > 0 && value.length < 300 && value !== '__proto__';
 const ratings = ['remembered','unsure','unknown'];
 const vocabularyCorrections = {agent:{id:'lag',word:'lag'},lift:{id:'rift',word:'rift'}};
-const numberCorrections = {replenish:662,criterion:652,coma:730,analogous:797};
+const numberCorrections = {replenish:662,criterion:652,coma:730,analogous:797,etch:650,sinister:691};
 const validDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const inferredCounts = record => {
   if (object(record.counts)) return Object.fromEntries(ratings.map(key => [key, record.counts[key] || 0]));

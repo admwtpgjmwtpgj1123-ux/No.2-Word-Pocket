@@ -56,6 +56,8 @@ test('vocabulary correction swaps mixed-up catalog numbers without touching lear
     { id: 'criterion', word: 'criterion', stage: 7, number: 662 },
     { id: 'coma', word: 'coma', stage: 8, number: 797 },
     { id: 'analogous', word: 'analogous', stage: 8, number: 730 },
+    { id: 'etch', word: 'etch', stage: 7, number: 691 },
+    { id: 'sinister', word: 'sinister', stage: 7, number: 650 },
   ];
   const state = emptyState(oldWords);
   state.records.criterion = { known: true, rating: 'remembered', misses: 1, counts: { remembered: 1, unsure: 0, unknown: 0 } };
@@ -66,6 +68,8 @@ test('vocabulary correction swaps mixed-up catalog numbers without touching lear
     { id: 'criterion', number: 652 },
     { id: 'coma', number: 730 },
     { id: 'analogous', number: 797 },
+    { id: 'etch', number: 650 },
+    { id: 'sinister', number: 691 },
   ]);
   assert.equal(state.records.criterion.misses, 1);
   assert.equal(needsVocabularyCorrection(state), false);
