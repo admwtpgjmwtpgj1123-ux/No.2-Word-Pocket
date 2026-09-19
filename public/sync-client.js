@@ -1,4 +1,4 @@
-import {emptyState,cleanState,validateState,validateOperation,applyOperation} from './sync-model.js';
+import {emptyState,cleanState,validateState,validateOperation,applyOperation,needsVocabularyCorrection} from './sync-model.js';
 export class SyncEngine {
   constructor(words,onChange,onStatus,onWarning) {
     this.words=words;this.base=emptyState(words);this.queue=[];this.user=null;this.ready=false;this.busy=false;
@@ -48,7 +48,7 @@ export class SyncEngine {
           catch{this.onWarning('以前のデータを自動で引き継げませんでした。元のデータは端末に残しています。');}
         }
         this.base=result.state;
-        if(this.base.words.some(word=>word.id==='agent'||word.id==='lift')&&!this.queue.some(op=>op.type==='correctVocabulary'))this.queue.unshift({id:crypto.randomUUID(),type:'correctVocabulary'});
+        if(needsVocabularyCorrection(this.base)&&!this.queue.some(op=>op.type==='correctVocabulary'))this.queue.unshift({id:crypto.randomUUID(),type:'correctVocabulary'});
         this.persist();
       }
       if(this.queue.length) {

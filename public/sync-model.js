@@ -7,6 +7,7 @@ const object = value => value && typeof value === 'object' && !Array.isArray(val
 const identifier = value => typeof value === 'string' && value.length > 0 && value.length < 300 && value !== '__proto__';
 const ratings = ['remembered','unsure','unknown'];
 const vocabularyCorrections = {agent:{id:'lag',word:'lag'},lift:{id:'rift',word:'rift'}};
+const numberCorrections = {replenish:662,criterion:652,coma:730,analogous:797};
 const validDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const inferredCounts = record => {
   if (object(record.counts)) return Object.fromEntries(ratings.map(key => [key, record.counts[key] || 0]));
@@ -40,6 +41,14 @@ function correctVocabulary(state) {
     if (own(state.records,oldId)) {if (!own(state.records,replacement.id)) state.records[replacement.id]=state.records[oldId];delete state.records[oldId];}
     if (own(state.notes,oldId)) {if (!own(state.notes,replacement.id)) state.notes[replacement.id]=state.notes[oldId];delete state.notes[oldId];}
   }
+  for (const [id,number] of Object.entries(numberCorrections)) {
+    const word=state.words.find(word=>word.id===id);
+    if (word && word.number!==number) word.number=number;
+  }
+}
+export function needsVocabularyCorrection(state) {
+  return Object.keys(vocabularyCorrections).some(oldId=>state.words.some(word=>word.id===oldId))
+    || Object.entries(numberCorrections).some(([id,number])=>state.words.some(word=>word.id===id&&word.number!==number));
 }
 export function proficiency(record) {
   if (!record) return { key: 'unlearned', label: '未学習', misses: 0, meter: 0, counts: {remembered:0,unsure:0,unknown:0} };

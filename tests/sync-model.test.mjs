@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyState, applyOperation, validateState, proficiency } from '../public/sync-model.js';
+import { emptyState, applyOperation, validateState, proficiency, needsVocabularyCorrection } from '../public/sync-model.js';
 
 const words = [{ id: 'fuel', word: 'fuel', stage: 1, number: 1 }];
 const op = (id, fields) => ({ id: id.padEnd(10, 'x'), ...fields });
@@ -47,6 +47,28 @@ test('vocabulary correction changes agent and lift while keeping their learning 
   assert.deepEqual(state.words.map(({ id, word }) => ({ id, word })), [{ id: 'lag', word: 'lag' }, { id: 'rift', word: 'rift' }]);
   assert.equal(state.records.lag.misses, 4);
   assert.equal(state.notes.rift, '覚え直す');
+  assert.doesNotThrow(() => validateState(state));
+});
+
+test('vocabulary correction swaps mixed-up catalog numbers without touching learning data', () => {
+  const oldWords = [
+    { id: 'replenish', word: 'replenish', stage: 7, number: 652 },
+    { id: 'criterion', word: 'criterion', stage: 7, number: 662 },
+    { id: 'coma', word: 'coma', stage: 8, number: 797 },
+    { id: 'analogous', word: 'analogous', stage: 8, number: 730 },
+  ];
+  const state = emptyState(oldWords);
+  state.records.criterion = { known: true, rating: 'remembered', misses: 1, counts: { remembered: 1, unsure: 0, unknown: 0 } };
+  assert.equal(needsVocabularyCorrection(state), true);
+  applyOperation(state, op('correct-numbers', { type: 'correctVocabulary' }));
+  assert.deepEqual(state.words.map(({ id, number }) => ({ id, number })), [
+    { id: 'replenish', number: 662 },
+    { id: 'criterion', number: 652 },
+    { id: 'coma', number: 730 },
+    { id: 'analogous', number: 797 },
+  ]);
+  assert.equal(state.records.criterion.misses, 1);
+  assert.equal(needsVocabularyCorrection(state), false);
   assert.doesNotThrow(() => validateState(state));
 });
 
