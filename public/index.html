@@ -25,10 +25,13 @@
     <button id="progressTab">理解度</button>
     <button id="dataTab">データ</button>
   </nav>
+  <div class="catalog-tabs" role="tablist" aria-label="単語レベル">
+    <button id="advancedCatalogTab" role="tab" aria-selected="true">上級</button>
+    <button id="ultraCatalogTab" role="tab" aria-selected="false">超上級</button>
+  </div>
   <div id="notice" role="status"></div>
   <section id="study">
     <div class="sectionhead"><h1>ひとつずつ、覚えていこう。</h1><span>RANDOM STUDY</span></div>
-    <div class="stagepicker"><label for="catalogLevel">単語レベル</label><select id="catalogLevel"><option value="advanced">上級</option><option value="ultra">超上級</option></select></div>
     <div class="stats" id="stats"></div>
     <div class="stagepicker">
       <label for="studyStage">学習するステージ</label>
