@@ -30,7 +30,7 @@ const partOfSpeechLabel = value => ({n:'noun',v:'verb',a:'adjective',r:'adverb',
 function showDefinitions(container, definitions, maximum = 5) {
   container.replaceChildren();
   for (const item of definitions.slice(0, maximum)) {
-    const paragraph = document.createElement('p'); paragraph.textContent = `${partOfSpeechLabel(item.partOfSpeech)}: ${item.definition}`;
+    const paragraph = document.createElement('p'); paragraph.textContent = item.partOfSpeech === 'English definition' ? item.definition : `${partOfSpeechLabel(item.partOfSpeech)}: ${item.definition}`;
     if (item.example) { const example = document.createElement('em'); example.textContent = item.example; paragraph.append(example); }
     container.append(paragraph);
   }
@@ -210,7 +210,7 @@ function renderList() {
   for (const word of words) {
     const record = state.records[word.id], level = proficiency(record), row = document.createElement('div'); row.className = 'row';
     const left = document.createElement('button'), title = document.createElement('strong'), meta = document.createElement('small');
-    left.type = 'button'; left.className = 'row-word'; left.setAttribute('aria-expanded', 'false'); left.setAttribute('aria-label', `${word.word}の英語の意味を表示`);
+    left.type = 'button'; left.className = 'row-word'; left.setAttribute('aria-expanded', 'false'); left.setAttribute('aria-label', `${word.word}の例文を表示`);
     title.textContent = word.word; meta.textContent = `No. ${String(word.number).padStart(4, '0')} · Stage ${word.stage}`;
     const meaning = document.createElement('span'), detail = window.WORD_DETAILS?.[word.id];
     meaning.className = 'word-meaning'; meaning.textContent = detail ? detail.definition : 'English definition unavailable';
@@ -228,7 +228,10 @@ function renderList() {
     left.onclick = async () => {
       if (!listDefinition.hidden) { listDefinition.hidden = true; left.setAttribute('aria-expanded', 'false'); return; }
       listDefinition.hidden = false; left.setAttribute('aria-expanded', 'true'); listDefinition.textContent = '読み込み中…';
-      try { showDefinitions(listDefinition, await getDefinitions(word.id), 2); }
+      try {
+        const detail = window.WORD_DETAILS?.[word.id];
+        listDefinition.textContent = detail?.example || 'この単語の例文はまだ登録されていません。';
+      }
       catch { listDefinition.textContent = 'この単語の英語説明はまだ登録されていません。'; }
     };
     const bookmark = document.createElement('span'); bookmark.className = 'row-bookmark'; bookmark.textContent = state.bookmarks?.[word.id] ? '★' : ''; bookmark.setAttribute('aria-label', state.bookmarks?.[word.id] ? 'ブックマーク済み' : '');
