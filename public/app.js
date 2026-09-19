@@ -88,7 +88,7 @@ function next() {
 function stats() {
   const records = state.words.filter(word => word.level === localStorage.getItem('word-pocket-catalog-level')).map(word => state.records[word.id]);
   const count = rating => records.filter(record => record && (record.rating || (record.known ? 'remembered' : 'unknown')) === rating).length;
-  $('stats').innerHTML = `<div class="stat"><b>${count('remembered')}</b><span>✓ 覚えた</span></div><div class="stat"><b>${count('unsure')}</b><span>△ 怪しい</span></div><div class="stat"><b>${count('unknown')}</b><span>× わからない</span></div>`;
+  $('stats').innerHTML = `<span>✓ ${count('remembered')}</span><span>△ ${count('unsure')}</span><span>× ${count('unknown')}</span>`;
 }
 
 function render() {
@@ -106,9 +106,7 @@ function render() {
   $('bookmark').setAttribute('aria-pressed', String(bookmarked));
   $('bookmark').textContent = bookmarked ? '★ ブックマーク済み' : '☆ ブックマーク';
   $('sessionCount').textContent = `今回 ${session} 回回答`;
-  $('explanation').hidden = !word;
-  if (renderedWord !== current) { $('definition').textContent = ''; $('quickDefinition').replaceChildren(); $('quickDefinition').hidden = true; $('word').setAttribute('aria-expanded', 'false'); $('explanation').open = false; renderedWord = current; }
-  $('note').value = state.notes[current] || ''; $('note').disabled = !sync.ready;
+  if (renderedWord !== current) { $('quickDefinition').replaceChildren(); $('quickDefinition').hidden = true; $('word').setAttribute('aria-expanded', 'false'); renderedWord = current; }
   if (view === 'list') renderList();
   if (view === 'progress') renderProgress();
 }
@@ -289,17 +287,6 @@ $('restore').onchange = async event => {
   event.target.value = '';
 };
 
-const details = document.createElement('details'); details.id = 'explanation'; details.className = 'panel';
-details.innerHTML = '<summary>英語の説明・和訳メモ</summary><p class="muted">単語リストに登録された英語の説明と例文を表示します。</p><button id="lookup">英語の説明を読む</button><div id="definition" aria-live="polite"></div><label for="note">和訳・自分用メモ</label><textarea id="note" rows="3" maxlength="5000" placeholder="意味や、覚えるためのヒント"></textarea>';
-$('study').append(details);
-$('note').oninput = () => { const wordId = current, text = $('note').value; clearTimeout(noteTimer); noteTimer = setTimeout(() => { if (wordId) perform({ type: 'note', wordId, text }); }, 350); };
-async function lookupCurrentDefinition() {
-  const id = current; if (!id) return; $('definition').textContent = '読み込み中…';
-  try {
-    const detail = await getDefinitions(id); if (current !== id) return; showWordDetails($('definition'), detail);
-  } catch { if (current === id) $('definition').textContent = 'この単語の英語説明はまだ登録されていません。'; }
-}
-$('lookup').onclick = lookupCurrentDefinition;
 $('word').onclick = async () => {
   const quickDefinition = $('quickDefinition');
   if (!quickDefinition.hidden) {

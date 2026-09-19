@@ -32,23 +32,20 @@
   <div id="notice" role="status"></div>
   <section id="study">
     <div class="stats" id="stats"></div>
-    <div class="stagepicker">
-      <label for="studyStage">学習するステージ</label>
+    <div class="study-controls">
+      <label for="studyStage">ステージ
       <select id="studyStage">
         <option value="all">全ステージ</option><option value="1">ステージ 1</option><option value="2">ステージ 2</option><option value="3">ステージ 3</option><option value="4">ステージ 4</option><option value="5">ステージ 5</option><option value="6">ステージ 6</option><option value="7">ステージ 7</option><option value="8">ステージ 8</option><option value="9">ステージ 9</option><option value="10">ステージ 10</option><option value="0">追加した単語</option>
-      </select>
-    </div>
-    <div class="modepicker">
-      <label for="mode">出題モード</label>
-      <select id="mode"><option value="random">ランダム</option><option value="ordered">番号順</option><option value="priority">苦手優先</option></select>
+      </select></label>
+      <label for="mode">モード <select id="mode"><option value="random">ランダム</option><option value="ordered">番号順</option><option value="priority">苦手優先</option></select></label>
       <div id="priorityOptions" hidden>
         <label for="threshold">苦手度 <input id="threshold" type="number" min="1" max="10" step="1" value="3" inputmode="numeric"> 以上を優先</label>
         <p>最後が「怪しい・わからない」で、指定した苦手度以上の単語を約80%の確率で出題します。</p>
       </div>
+      <label for="scope">範囲 <select id="scope"><option value="all">すべての単語</option><option value="weak">覚えた以外</option><option value="new">まだ学習していない単語</option></select></label>
     </div>
     <div class="options">
       <span id="sessionCount">今回 0 回回答</span>
-      <label>出題範囲 <select id="scope"><option value="all">すべての単語</option><option value="weak">覚えた以外</option><option value="new">まだ学習していない単語</option></select></label>
     </div>
     <article class="card">
       <div class="cardtop"><span id="stage"></span><span id="number"></span></div>
