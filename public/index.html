@@ -61,6 +61,7 @@
       <button id="unsure" disabled><span class="mark">△</span><strong>怪しい</strong><small>苦手度 +1</small></button>
       <button id="unknown" disabled><span class="mark">×</span><strong>わからない</strong><small>苦手度 +2</small></button>
     </div>
+    <button id="bookmark" class="bookmark-button" type="button" aria-pressed="false">☆ ブックマーク</button>
     <div class="under"><button id="undo" disabled>ひとつ戻す</button><p>回答すると、次の単語をランダムに表示します。</p></div>
   </section>
   <section id="list" hidden>
@@ -73,7 +74,7 @@
       <select id="listStage"><option value="all">全ステージ</option><option value="1">ステージ 1</option><option value="2">ステージ 2</option><option value="3">ステージ 3</option><option value="4">ステージ 4</option><option value="5">ステージ 5</option><option value="6">ステージ 6</option><option value="7">ステージ 7</option><option value="8">ステージ 8</option><option value="9">ステージ 9</option><option value="10">ステージ 10</option><option value="0">追加した単語</option></select>
     </div>
     <div class="options">
-      <select id="filter" aria-label="状態で絞り込む"><option value="all">すべて</option><option value="remembered">✓ 覚えた</option><option value="unsure">△ 怪しい</option><option value="unknown">× わからない</option><option value="new">未学習</option></select>
+      <select id="filter" aria-label="状態で絞り込む"><option value="all">すべて</option><option value="remembered">✓ 覚えた</option><option value="unsure">△ 怪しい</option><option value="unknown">× わからない</option><option value="new">未学習</option><option value="bookmarked">☆ ブックマーク</option></select>
       <select id="sort" aria-label="並び順"><option value="mistakes">苦手度が高い順</option><option value="number">単語番号順</option><option value="alpha">アルファベット順</option></select>
     </div>
     <div id="rows"></div>

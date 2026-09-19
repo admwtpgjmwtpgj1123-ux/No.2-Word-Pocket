@@ -83,6 +83,16 @@ test('catalog operation adds the ultra-advanced words with their level and stage
   assert.doesNotThrow(() => validateState(state));
 });
 
+test('bookmark is independent from the three learning ratings', () => {
+  const state = emptyState(words);
+  applyOperation(state, op('bookmark-word', { type: 'bookmark', wordId: 'fuel', bookmarked: true }));
+  applyOperation(state, op('answer-bookmarked', { type: 'answer', wordId: 'fuel', rating: 'unknown' }));
+  assert.equal(state.bookmarks.fuel, true);
+  assert.equal(state.records.fuel.rating, 'unknown');
+  applyOperation(state, op('unbookmark-word', { type: 'bookmark', wordId: 'fuel', bookmarked: false }));
+  assert.equal(state.bookmarks.fuel, undefined);
+});
+
 test('proficiency uses the requested three levels and caps the meter at ten', () => {
   assert.deepEqual(proficiency(), { key: 'unlearned', label: '未学習', misses: 0, meter: 0, counts: {remembered:0,unsure:0,unknown:0} });
   assert.equal(proficiency({ known: true, rating: 'remembered', misses: 7 }).label, '覚えた');

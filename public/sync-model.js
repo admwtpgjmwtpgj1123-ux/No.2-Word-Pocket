@@ -1,6 +1,6 @@
 // Shared reducer: browser optimism and server commits use identical rules.
 export function emptyState(words) {
-  return { words: structuredClone(words), records: {}, notes: {}, activity: {} };
+  return { words: structuredClone(words), records: {}, notes: {}, bookmarks: {}, activity: {} };
 }
 const own = (object, key) => Object.hasOwn(object, key);
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
@@ -16,7 +16,7 @@ const inferredCounts = record => {
   return {remembered:latest==='remembered'?1:0,unsure:latest==='unsure'?1:0,unknown:latest==='unknown'?1:0};
 };
 export function validateState(value) {
-  if (!object(value) || !Array.isArray(value.words) || !value.words.length || value.words.length > 10000 || !object(value.records) || !object(value.notes || {}) || !object(value.activity || {})) throw Error('単語データの形式が正しくありません。');
+  if (!object(value) || !Array.isArray(value.words) || !value.words.length || value.words.length > 10000 || !object(value.records) || !object(value.notes || {}) || !object(value.bookmarks || {}) || !object(value.activity || {})) throw Error('単語データの形式が正しくありません。');
   const ids = new Set();
   for (const w of value.words) {
     if (!object(w) || !identifier(w.id) || typeof w.word !== 'string' || w.id !== w.word.toLowerCase() || w.level != null && !levels.includes(w.level) || !Number.isSafeInteger(w.number) || w.number < 0 || !Number.isSafeInteger(w.stage) || w.stage < 0 || w.stage > 10 || ids.has(w.id)) throw Error('単語データの形式が正しくありません。');
@@ -25,11 +25,12 @@ export function validateState(value) {
   for (const [id,r] of Object.entries(value.records)) if (!ids.has(id) || !object(r) || typeof r.known !== 'boolean' || r.rating != null && !ratings.includes(r.rating) || !Number.isSafeInteger(r.misses) || r.misses < 0 || r.misses > 1000000000 || r.counts != null && (!object(r.counts) || ratings.some(key => !Number.isSafeInteger(r.counts[key] || 0) || (r.counts[key] || 0) < 0 || (r.counts[key] || 0) > 1000000000))) throw Error('学習履歴の形式が正しくありません。');
   for (const [day,counts] of Object.entries(value.activity || {})) if (!validDay(day) || !object(counts) || !Number.isSafeInteger(counts.tested) || counts.tested < 0 || !Number.isSafeInteger(counts.remembered) || counts.remembered < 0 || counts.remembered > counts.tested) throw Error('学習履歴の形式が正しくありません。');
   for (const [id,note] of Object.entries(value.notes || {})) if (!ids.has(id) || typeof note !== 'string' || note.length > 5000) throw Error('メモは5,000文字以内にしてください。');
+  for (const [id,bookmarked] of Object.entries(value.bookmarks || {})) if (!ids.has(id) || bookmarked !== true) throw Error('ブックマークの形式が正しくありません。');
   return true;
 }
 export function cleanState(value) {
   validateState(value);
-  const cleaned={words:value.words.map(({id,word,stage,number,level})=>({id,word,stage,number,level:level || 'advanced'})),records:Object.fromEntries(Object.entries(value.records).map(([id,r])=>[id,{known:r.known,rating:r.rating || (r.known?'remembered':'unknown'),misses:r.misses,counts:inferredCounts(r)}])),notes:{...value.notes},activity:Object.fromEntries(Object.entries(value.activity || {}).map(([day,counts])=>[day,{tested:counts.tested,remembered:counts.remembered}]))};
+  const cleaned={words:value.words.map(({id,word,stage,number,level})=>({id,word,stage,number,level:level || 'advanced'})),records:Object.fromEntries(Object.entries(value.records).map(([id,r])=>[id,{known:r.known,rating:r.rating || (r.known?'remembered':'unknown'),misses:r.misses,counts:inferredCounts(r)}])),notes:{...value.notes},bookmarks:{...value.bookmarks},activity:Object.fromEntries(Object.entries(value.activity || {}).map(([day,counts])=>[day,{tested:counts.tested,remembered:counts.remembered}]))};
   correctVocabulary(cleaned);
   return cleaned;
 }
@@ -64,6 +65,7 @@ export function validateOperation(op) {
     case 'answer': if (!['remembered','unsure','unknown'].includes(op.rating) && typeof op.known !== 'boolean' || op.day != null && !validDay(op.day)) throw Error('判定が正しくありません。'); break;
     case 'undo': if (typeof op.target !== 'string' || !/^[a-zA-Z0-9_-]{10,100}$/.test(op.target)) throw Error('取り消す操作が正しくありません。'); break;
     case 'note': if (typeof op.text !== 'string' || op.text.length > 5000) throw Error('メモは5,000文字以内にしてください。'); break;
+    case 'bookmark': if (typeof op.bookmarked !== 'boolean') throw Error('ブックマークの形式が正しくありません。'); break;
     case 'add': if (!Array.isArray(op.words) || op.words.length > 5000 || op.words.some(w=>typeof w !== 'string' || !identifier(w.toLowerCase()))) throw Error('追加する単語の形式が正しくありません。'); break;
     case 'migrate': case 'restore': validateState(op.state); break;
     case 'correctVocabulary': break;
@@ -73,7 +75,7 @@ export function validateOperation(op) {
 }
 export function applyOperation(state, op) {
   validateOperation(op);
-  if (['answer','undo','note'].includes(op.type) && !state.words.some(w=>w.id===op.wordId)) return '対象の単語が別の端末で削除されたため、この操作は反映できませんでした。';
+  if (['answer','undo','note','bookmark'].includes(op.type) && !state.words.some(w=>w.id===op.wordId)) return '対象の単語が別の端末で削除されたため、この操作は反映できませんでした。';
   if (op.type === 'answer') {
     const before = own(state.records,op.wordId) ? state.records[op.wordId] : null;
     const rating = op.rating || (op.known ? 'remembered' : 'unknown');
@@ -89,6 +91,7 @@ export function applyOperation(state, op) {
     if (r._previous) state.records[op.wordId] = {...r._previous,_last:op.id};
     else delete state.records[op.wordId];
   } else if (op.type === 'note') state.notes[op.wordId] = op.text;
+  else if (op.type === 'bookmark') { state.bookmarks ||= {}; if (op.bookmarked) state.bookmarks[op.wordId] = true; else delete state.bookmarks[op.wordId]; }
   else if (op.type === 'add') {
     const ids = new Set(state.words.map(w=>w.id));
     let number = Math.max(...state.words.map(w=>w.number),0);
@@ -102,7 +105,7 @@ export function applyOperation(state, op) {
     for (const word of op.words) if (!ids.has(word.id)) { state.words.push({...word}); ids.add(word.id); }
   } else if (op.type === 'restore') {
     const restored = cleanState(op.state);
-    state.words=restored.words;state.records=restored.records;state.notes=restored.notes;state.activity=restored.activity;
+    state.words=restored.words;state.records=restored.records;state.notes=restored.notes;state.bookmarks=restored.bookmarks;state.activity=restored.activity;
   } else if (op.type === 'migrate') {
     const incoming = cleanState(op.state), ids = new Set(state.words.map(w=>w.id));
     for (const word of incoming.words) if (!ids.has(word.id)) {state.words.push(word);ids.add(word.id);}
@@ -115,6 +118,8 @@ export function applyOperation(state, op) {
       }
     }
     for (const [id,note] of Object.entries(incoming.notes)) if (!own(state.notes,id)) state.notes[id]=note;
+    state.bookmarks ||= {};
+    for (const id of Object.keys(incoming.bookmarks || {})) state.bookmarks[id] = true;
     state.activity ||= {};
     for (const [day,counts] of Object.entries(incoming.activity || {})) {
       const current = state.activity[day] || {tested:0,remembered:0};

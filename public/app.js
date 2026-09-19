@@ -2,7 +2,7 @@ import { SyncEngine } from './sync-client.js';
 import { proficiency } from './sync-model.js';
 
 const $ = id => document.getElementById(id);
-let state = { words: window.SEED, records: {}, notes: {} };
+let state = { words: window.SEED, records: {}, notes: {}, bookmarks: {} };
 let current = null, bag = [], last = null, session = 0, view = 'study', noteTimer = null, renderedWord = null;
 const savedCatalogLevel = localStorage.getItem('word-pocket-catalog-level') || 'advanced';
 function setCatalogLevel(level) {
@@ -98,6 +98,10 @@ function render() {
   $('record').textContent = word ? (record ? `${proficiency(record).label} · 苦手度 ${Math.min(record.misses,10)}/10${record.misses>10?'（累計 '+record.misses+'）':''}` : 'まだ学習していない単語') : $('scope').value === 'new' ? '出題範囲を切り替えて学習を続けられます。' : '';
   $('remembered').disabled = $('unsure').disabled = $('unknown').disabled = !word || !sync.ready;
   $('undo').disabled = !last || !sync.ready;
+  const bookmarked = Boolean(state.bookmarks?.[current]);
+  $('bookmark').disabled = !word || !sync.ready;
+  $('bookmark').setAttribute('aria-pressed', String(bookmarked));
+  $('bookmark').textContent = bookmarked ? '★ ブックマーク済み' : '☆ ブックマーク';
   $('sessionCount').textContent = `今回 ${session} 回回答`;
   $('explanation').hidden = !word;
   if (renderedWord !== current) { $('definition').textContent = ''; $('quickDefinition').replaceChildren(); $('quickDefinition').hidden = true; $('word').setAttribute('aria-expanded', 'false'); $('explanation').open = false; renderedWord = current; }
@@ -119,6 +123,7 @@ function answer(rating) {
 $('remembered').onclick = () => answer('remembered');
 $('unsure').onclick = () => answer('unsure');
 $('unknown').onclick = () => answer('unknown');
+$('bookmark').onclick = () => { if (current) perform({ type: 'bookmark', wordId: current, bookmarked: !state.bookmarks?.[current] }); };
 $('undo').onclick = () => {
   if (!last) return;
   const previous = last;
@@ -192,7 +197,7 @@ function renderList() {
     if (word.level !== localStorage.getItem('word-pocket-catalog-level')) return false;
     const record = state.records[word.id];
     return ($('listStage').value === 'all' || String(word.stage) === $('listStage').value) && word.word.toLowerCase().includes(query)
-      && (filter === 'all' || filter === 'remembered' && proficiency(record).key === 'remembered' || filter === 'unsure' && proficiency(record).key === 'unsure' || filter === 'unknown' && proficiency(record).key === 'unknown' || filter === 'new' && !record);
+      && (filter === 'all' || filter === 'remembered' && proficiency(record).key === 'remembered' || filter === 'unsure' && proficiency(record).key === 'unsure' || filter === 'unknown' && proficiency(record).key === 'unknown' || filter === 'new' && !record || filter === 'bookmarked' && state.bookmarks?.[word.id]);
   }).sort((a, b) => $('sort').value === 'alpha' ? a.word.localeCompare(b.word) : $('sort').value === 'number' ? a.number - b.number : (state.records[b.id]?.misses || 0) - (state.records[a.id]?.misses || 0) || a.number - b.number);
   $('listCount').textContent = `${words.length} 語`; $('rows').replaceChildren();
   for (const word of words) {
@@ -219,7 +224,8 @@ function renderList() {
       try { showDefinitions(listDefinition, await getDefinitions(word.id), 2); }
       catch { listDefinition.textContent = 'この単語の英語説明はまだ登録されていません。'; }
     };
-    right.append(ratingCounts, summary, meter, scale); row.append(left, right, listDefinition); $('rows').append(row);
+    const bookmark = document.createElement('span'); bookmark.className = 'row-bookmark'; bookmark.textContent = state.bookmarks?.[word.id] ? '★' : ''; bookmark.setAttribute('aria-label', state.bookmarks?.[word.id] ? 'ブックマーク済み' : '');
+    right.append(bookmark, ratingCounts, summary, meter, scale); row.append(left, right, listDefinition); $('rows').append(row);
   }
   if (!words.length) $('rows').textContent = '該当する単語はありません。';
 }
