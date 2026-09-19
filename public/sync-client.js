@@ -9,7 +9,7 @@ export class SyncEngine {
     let result;try{result=await response.json();}catch{throw Error('同期に接続できません。アプリを開き直してください。');}
     if(!response.ok){const e=Error(result.error||'同期できませんでした。');e.status=response.status;throw e;}
     if(!result.userId||typeof result.userId!=='string')throw Error('ログイン情報を確認できません。');
-    validateState(result.state);return result;
+    validateState(result.state);result.state=cleanState(result.state);return result;
   }
   storageKey(){return 'word-pocket-cloud-v2:'+this.user;}
   persist() {
