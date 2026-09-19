@@ -4,6 +4,9 @@ import { proficiency } from './sync-model.js';
 const $ = id => document.getElementById(id);
 let state = { words: window.SEED, records: {}, notes: {} };
 let current = null, bag = [], last = null, session = 0, view = 'study', noteTimer = null, renderedWord = null;
+const savedCatalogLevel = localStorage.getItem('word-pocket-catalog-level') || 'advanced';
+$('catalogLevel').value = savedCatalogLevel;
+$('catalogBadge').textContent = `英英英単語 · ${savedCatalogLevel === 'ultra' ? '超上級' : '上級'}`;
 const dateKey = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 
 async function getDefinitions(id) {
@@ -38,6 +41,7 @@ const sync = new SyncEngine(window.SEED, nextState => {
 
 function pool() {
   return state.words.filter(word => {
+    if (word.level !== $('catalogLevel').value) return false;
     const record = state.records[word.id];
     if ($('studyStage').value !== 'all' && String(word.stage) !== $('studyStage').value) return false;
     return $('scope').value === 'weak' ? record && !record.known : $('scope').value === 'new' ? !record : true;
@@ -74,7 +78,7 @@ function next() {
 }
 
 function stats() {
-  const records = state.words.map(word => state.records[word.id]);
+  const records = state.words.filter(word => word.level === $('catalogLevel').value).map(word => state.records[word.id]);
   const count = rating => records.filter(record => record && (record.rating || (record.known ? 'remembered' : 'unknown')) === rating).length;
   $('stats').innerHTML = `<div class="stat"><b>${count('remembered')}</b><span>✓ 覚えた</span></div><div class="stat"><b>${count('unsure')}</b><span>△ 怪しい</span></div><div class="stat"><b>${count('unknown')}</b><span>× わからない</span></div>`;
 }
@@ -118,6 +122,7 @@ $('undo').onclick = () => {
 };
 $('scope').onchange = () => { bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
 $('studyStage').onchange = () => { bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
+$('catalogLevel').onchange = () => { localStorage.setItem('word-pocket-catalog-level', $('catalogLevel').value); $('catalogBadge').textContent = `英英英単語 · ${$('catalogLevel').value === 'ultra' ? '超上級' : '上級'}`; bag = []; last = null; current = null; next(); };
 $('mode').onchange = () => { $('priorityOptions').hidden = $('mode').value !== 'priority'; bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
 $('threshold').onchange = () => { $('threshold').value = String(Math.max(1, Math.min(10, Math.round(Number($('threshold').value) || 3)))); bag = []; last = null; next(); };
 
@@ -132,7 +137,7 @@ for (const name of ['study', 'list', 'progress', 'data']) $(name + 'Tab').onclic
 
 function renderProgress() {
   const stages = Array.from({length:10}, (_, index) => {
-    const stage = index + 1, words = state.words.filter(word => word.stage === stage);
+    const stage = index + 1, words = state.words.filter(word => word.level === $('catalogLevel').value && word.stage === stage);
     const understood = words.filter(word => proficiency(state.records[word.id]).key === 'remembered').length;
     return {stage, total:words.length, understood, percent:words.length ? Math.round(understood / words.length * 100) : 0};
   });
@@ -178,6 +183,7 @@ $('activityRange').onchange = renderActivity;
 function renderList() {
   const query = $('search').value.trim().toLowerCase(), filter = $('filter').value;
   const words = state.words.filter(word => {
+    if (word.level !== $('catalogLevel').value) return false;
     const record = state.records[word.id];
     return ($('listStage').value === 'all' || String(word.stage) === $('listStage').value) && word.word.toLowerCase().includes(query)
       && (filter === 'all' || filter === 'remembered' && proficiency(record).key === 'remembered' || filter === 'unsure' && proficiency(record).key === 'unsure' || filter === 'unknown' && proficiency(record).key === 'unknown' || filter === 'new' && !record);

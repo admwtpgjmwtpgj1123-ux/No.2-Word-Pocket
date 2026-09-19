@@ -49,6 +49,8 @@ export class SyncEngine {
         }
         this.base=result.state;
         if(needsVocabularyCorrection(this.base)&&!this.queue.some(op=>op.type==='correctVocabulary'))this.queue.unshift({id:crypto.randomUUID(),type:'correctVocabulary'});
+        const missing=this.words.filter(word=>!this.base.words.some(existing=>existing.id===word.id));
+        if(missing.length&&!this.queue.some(op=>op.type==='catalog'))this.queue.unshift({id:crypto.randomUUID(),type:'catalog',words:missing});
         this.persist();
       }
       if(this.queue.length) {

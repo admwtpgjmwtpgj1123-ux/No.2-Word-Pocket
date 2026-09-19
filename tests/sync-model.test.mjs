@@ -76,6 +76,13 @@ test('vocabulary correction swaps mixed-up catalog numbers without touching lear
   assert.doesNotThrow(() => validateState(state));
 });
 
+test('catalog operation adds the ultra-advanced words with their level and stage', () => {
+  const state = emptyState([{ id: 'fuel', word: 'fuel', stage: 1, number: 1, level: 'advanced' }]);
+  applyOperation(state, op('add-ultra-catalog', { type: 'catalog', words: [{ id: 'dichotomy', word: 'dichotomy', stage: 1, number: 1, level: 'ultra' }] }));
+  assert.deepEqual(state.words.at(-1), { id: 'dichotomy', word: 'dichotomy', stage: 1, number: 1, level: 'ultra' });
+  assert.doesNotThrow(() => validateState(state));
+});
+
 test('proficiency uses the requested three levels and caps the meter at ten', () => {
   assert.deepEqual(proficiency(), { key: 'unlearned', label: '未学習', misses: 0, meter: 0, counts: {remembered:0,unsure:0,unknown:0} });
   assert.equal(proficiency({ known: true, rating: 'remembered', misses: 7 }).label, '覚えた');
