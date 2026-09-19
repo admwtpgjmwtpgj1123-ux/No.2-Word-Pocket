@@ -28,10 +28,10 @@
   <div class="catalog-tabs" role="tablist" aria-label="単語レベル">
     <button id="advancedCatalogTab" role="tab" aria-selected="true">上級</button>
     <button id="ultraCatalogTab" role="tab" aria-selected="false">超上級</button>
+    <div class="catalog-stats stats" id="stats"></div>
   </div>
   <div id="notice" role="status"></div>
   <section id="study">
-    <div class="stats" id="stats"></div>
     <div class="study-controls">
       <label for="studyStage">ステージ
       <select id="studyStage">
@@ -58,7 +58,7 @@
       <button id="unknown" disabled><span class="mark">×</span><strong>わからない</strong><small>苦手度 +2</small></button>
     </div>
     <button id="bookmark" class="bookmark-button" type="button" aria-pressed="false">☆ ブックマーク</button>
-    <div class="under"><button id="undo" disabled>ひとつ戻す</button><p>回答すると、次の単語をランダムに表示します。</p></div>
+    <div class="under"><button id="undo" disabled>ひとつ戻す</button></div>
   </section>
   <section id="list" hidden>
     <div class="sectionhead"><h1>単語一覧</h1><span id="listCount"></span></div>
