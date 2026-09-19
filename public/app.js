@@ -12,6 +12,12 @@ function setCatalogLevel(level) {
   $('catalogBadge').textContent = `英英英単語 · ${level === 'ultra' ? '超上級' : '上級'}`;
 }
 setCatalogLevel(savedCatalogLevel);
+for (const id of ['studyStage','mode','scope']) {
+  const saved = localStorage.getItem(`word-pocket-${id}`);
+  if (saved && [...$(id).options].some(option => option.value === saved)) $(id).value = saved;
+}
+const savedThreshold = localStorage.getItem('word-pocket-threshold');
+if (savedThreshold) $('threshold').value = savedThreshold;
 const dateKey = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 
 async function getDefinitions(id) {
@@ -130,12 +136,13 @@ $('undo').onclick = () => {
   if (!perform({ type: 'undo', wordId: previous.wordId, target: previous.operationId })) return;
   current = previous.wordId; bag = previous.bag; session = Math.max(0, session - 1); last = null; render();
 };
-$('scope').onchange = () => { bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
-$('studyStage').onchange = () => { bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
+$('scope').onchange = () => { localStorage.setItem('word-pocket-scope', $('scope').value); bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
+$('studyStage').onchange = () => { localStorage.setItem('word-pocket-studyStage', $('studyStage').value); bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
 $('advancedCatalogTab').onclick = () => { setCatalogLevel('advanced'); bag = []; last = null; current = null; render(); next(); };
 $('ultraCatalogTab').onclick = () => { setCatalogLevel('ultra'); bag = []; last = null; current = null; next(); };
-$('mode').onchange = () => { $('priorityOptions').hidden = $('mode').value !== 'priority'; bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
-$('threshold').onchange = () => { $('threshold').value = String(Math.max(1, Math.min(10, Math.round(Number($('threshold').value) || 3)))); bag = []; last = null; next(); };
+$('mode').onchange = () => { localStorage.setItem('word-pocket-mode', $('mode').value); $('priorityOptions').hidden = $('mode').value !== 'priority'; bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
+$('threshold').onchange = () => { $('threshold').value = String(Math.max(1, Math.min(10, Math.round(Number($('threshold').value) || 3)))); localStorage.setItem('word-pocket-threshold', $('threshold').value); bag = []; last = null; next(); };
+$('priorityOptions').hidden = $('mode').value !== 'priority';
 
 function navigate(name) {
   view = name;
