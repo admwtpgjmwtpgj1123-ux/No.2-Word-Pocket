@@ -86,11 +86,11 @@ function stats() {
 function render() {
   stats();
   const word = state.words.find(item => item.id === current), record = state.records[current];
-  $('word').textContent = word ? word.word : 'この範囲は完了です';
+  $('word').textContent = word ? word.word : $('scope').value === 'new' ? 'この範囲は完了です' : '';
   $('word').disabled = !word;
   $('stage').textContent = word ? (word.stage ? `STAGE ${String(word.stage).padStart(2, '0')}` : '追加した単語') : '';
   $('number').textContent = word ? `No. ${String(word.number).padStart(4, '0')}` : '';
-  $('record').textContent = word ? (record ? `${proficiency(record).label} · 苦手度 ${Math.min(record.misses,10)}/10${record.misses>10?'（累計 '+record.misses+'）':''}` : 'まだ学習していない単語') : '出題範囲を切り替えて学習を続けられます。';
+  $('record').textContent = word ? (record ? `${proficiency(record).label} · 苦手度 ${Math.min(record.misses,10)}/10${record.misses>10?'（累計 '+record.misses+'）':''}` : 'まだ学習していない単語') : $('scope').value === 'new' ? '出題範囲を切り替えて学習を続けられます。' : '';
   $('remembered').disabled = $('unsure').disabled = $('unknown').disabled = !word || !sync.ready;
   $('undo').disabled = !last || !sync.ready;
   $('sessionCount').textContent = `今回 ${session} 回回答`;
