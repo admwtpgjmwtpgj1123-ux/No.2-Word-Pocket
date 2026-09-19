@@ -23,16 +23,13 @@ const dateKey = date => `${date.getFullYear()}-${String(date.getMonth()+1).padSt
 async function getDefinitions(id) {
   const detail = window.WORD_DETAILS?.[id];
   if (!detail) throw Error('definition unavailable');
-  return [{partOfSpeech:'English definition',definition:detail.definition,example:detail.example}];
+  return detail;
 }
-const partOfSpeechLabel = value => ({n:'noun',v:'verb',a:'adjective',r:'adverb',s:'adjective'}[value] || value);
-
-function showDefinitions(container, definitions, maximum = 5) {
+function showWordDetails(container, detail) {
   container.replaceChildren();
-  for (const item of definitions.slice(0, maximum)) {
-    const paragraph = document.createElement('p'); paragraph.textContent = item.partOfSpeech === 'English definition' ? item.definition : `${partOfSpeechLabel(item.partOfSpeech)}: ${item.definition}`;
-    if (item.example) { const example = document.createElement('em'); example.textContent = item.example; paragraph.append(example); }
-    container.append(paragraph);
+  for (const [label, value] of [['Meaning', detail?.definition], ['Synonyms', detail?.synonyms], ['Antonyms', detail?.antonyms], ['Example', detail?.example]]) {
+    if (!value) continue;
+    const paragraph = document.createElement('p'); const strong = document.createElement('strong'); strong.textContent = `${label}: `; paragraph.append(strong, document.createTextNode(value)); container.append(paragraph);
   }
 }
 
@@ -213,7 +210,7 @@ function renderList() {
     left.type = 'button'; left.className = 'row-word'; left.setAttribute('aria-expanded', 'false'); left.setAttribute('aria-label', `${word.word}の例文を表示`);
     title.textContent = word.word; meta.textContent = `No. ${String(word.number).padStart(4, '0')} · Stage ${word.stage}`;
     const meaning = document.createElement('span'), detail = window.WORD_DETAILS?.[word.id];
-    meaning.className = 'word-meaning'; meaning.textContent = detail ? detail.definition : 'English definition unavailable';
+    meaning.className = 'word-meaning'; meaning.textContent = detail ? `Meaning: ${detail.definition}${detail.synonyms ? ` · Synonyms: ${detail.synonyms}` : ''}${detail.antonyms ? ` · Antonyms: ${detail.antonyms}` : ''}` : 'English definition unavailable';
     left.append(title, meta, meaning);
     const right = document.createElement('div'); right.className = `proficiency ${level.key}`;
     const summary = document.createElement('div'), label = document.createElement('strong'), count = document.createElement('span');
@@ -281,7 +278,7 @@ $('note').oninput = () => { const wordId = current, text = $('note').value; clea
 async function lookupCurrentDefinition() {
   const id = current; if (!id) return; $('definition').textContent = '読み込み中…';
   try {
-    const definitions = await getDefinitions(id); if (current !== id) return; showDefinitions($('definition'), definitions);
+    const detail = await getDefinitions(id); if (current !== id) return; showWordDetails($('definition'), detail);
   } catch { if (current === id) $('definition').textContent = 'この単語の英語説明はまだ登録されていません。'; }
 }
 $('lookup').onclick = lookupCurrentDefinition;
@@ -293,8 +290,8 @@ $('word').onclick = async () => {
   const id = current; if (!id) return;
   quickDefinition.hidden = false; $('word').setAttribute('aria-expanded', 'true'); quickDefinition.textContent = '読み込み中…';
   try {
-    const definitions = await getDefinitions(id); if (current !== id) return;
-    showDefinitions(quickDefinition, definitions, 2);
+    const detail = await getDefinitions(id); if (current !== id) return;
+    showWordDetails(quickDefinition, detail);
   } catch { if (current === id) quickDefinition.textContent = 'この単語の英語説明はまだ登録されていません。'; }
 };
 
