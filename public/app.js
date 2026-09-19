@@ -3,7 +3,7 @@ import { proficiency } from './sync-model.js';
 
 const $ = id => document.getElementById(id);
 let state = { words: window.SEED, records: {}, notes: {} };
-let current = null, bag = [], last = null, session = 0, limit = 60, view = 'study', noteTimer = null, renderedWord = null;
+let current = null, bag = [], last = null, session = 0, view = 'study', noteTimer = null, renderedWord = null;
 const dateKey = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 
 async function getDefinitions(id) {
@@ -183,7 +183,7 @@ function renderList() {
       && (filter === 'all' || filter === 'remembered' && proficiency(record).key === 'remembered' || filter === 'unsure' && proficiency(record).key === 'unsure' || filter === 'unknown' && proficiency(record).key === 'unknown' || filter === 'new' && !record);
   }).sort((a, b) => $('sort').value === 'alpha' ? a.word.localeCompare(b.word) : $('sort').value === 'number' ? a.number - b.number : (state.records[b.id]?.misses || 0) - (state.records[a.id]?.misses || 0) || a.number - b.number);
   $('listCount').textContent = `${words.length} 語`; $('rows').replaceChildren();
-  for (const word of words.slice(0, limit)) {
+  for (const word of words) {
     const record = state.records[word.id], level = proficiency(record), row = document.createElement('div'); row.className = 'row';
     const left = document.createElement('button'), title = document.createElement('strong'), meta = document.createElement('small');
     left.type = 'button'; left.className = 'row-word'; left.setAttribute('aria-expanded', 'false'); left.setAttribute('aria-label', `${word.word}の英語の意味を表示`);
@@ -210,10 +210,8 @@ function renderList() {
     right.append(ratingCounts, summary, meter, scale); row.append(left, right, listDefinition); $('rows').append(row);
   }
   if (!words.length) $('rows').textContent = '該当する単語はありません。';
-  $('more').hidden = words.length <= limit;
 }
-for (const id of ['search', 'filter', 'sort', 'listStage']) $(id).addEventListener(id === 'search' ? 'input' : 'change', () => { limit = 60; renderList(); });
-$('more').onclick = () => { limit += 60; renderList(); };
+for (const id of ['search', 'filter', 'sort', 'listStage']) $(id).addEventListener(id === 'search' ? 'input' : 'change', renderList);
 
 function parseMarkdown(text) {
   const words = [];
