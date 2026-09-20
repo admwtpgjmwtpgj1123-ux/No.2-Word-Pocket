@@ -201,12 +201,14 @@ function renderProgress() {
   renderActivity();
 }
 
+let activityWeekOffset = 0;
 function renderActivity() {
   const days = Number($('activityRange').value), today = new Date(), entries = [];
+  if (days === 7) today.setDate(today.getDate() + activityWeekOffset * 7);
   for (let offset = days - 1; offset >= 0; offset--) {
     const date = new Date(today); date.setDate(today.getDate() - offset);
     const day = dateKey(date), counts = state.activity?.[day] || {tested:0,remembered:0}, breakdown = JSON.parse(localStorage.getItem('word-pocket-activity-breakdown') || '{}')[day] || {};
-    entries.push({day, label:`${date.getMonth()+1}/${date.getDate()}`, minutes:Math.round((studyTimes()[day] || 0) / 60000), ...counts, ...breakdown});
+    entries.push({day, label:days === 7 ? ['日','月','火','水','木','金','土'][date.getDay()] : `${date.getMonth()+1}/${date.getDate()}`, minutes:Math.round((studyTimes()[day] || 0) / 60000), ...counts, ...breakdown});
   }
   const maximum = Math.max(1, ...entries.map(item => item.tested));
   $('activityBars').replaceChildren();
@@ -221,7 +223,10 @@ function renderActivity() {
   const totalMinutes = entries.reduce((sum, item) => sum + item.minutes, 0);
   $('activitySummary').textContent = `${days}日間：学習 ${totalMinutes}分・回答 ${totals.tested} 回・覚えた ${totals.remembered} 回`;
 }
-$('activityRange').onchange = renderActivity;
+$('activityRange').onchange = () => { activityWeekOffset = 0; renderActivity(); };
+let activityTouchX = null;
+$('activityBars').addEventListener('touchstart', event => { if (Number($('activityRange').value) === 7) activityTouchX = event.touches[0].clientX; }, {passive:true});
+$('activityBars').addEventListener('touchend', event => { if (activityTouchX === null) return; const delta = event.changedTouches[0].clientX - activityTouchX; activityTouchX = null; if (Math.abs(delta) < 45) return; activityWeekOffset += delta < 0 ? -1 : 1; renderActivity(); }, {passive:true});
 
 function renderList() {
   const query = $('search').value.trim().toLowerCase(), filter = $('filter').value;
