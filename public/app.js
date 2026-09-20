@@ -308,29 +308,6 @@ function parseMarkdown(text) {
   }
   return words;
 }
-$('import').onchange = async event => {
-  try {
-    const files = [...event.target.files]; if (files.some(file => file.size > 5000000)) throw Error('ファイルは5MB以下にしてください。');
-    const words = []; for (const file of files) words.push(...parseMarkdown(await file.text()));
-    const before = state.words.length;
-    if (words.length && perform({ type: 'add', words })) { bag = []; last = null; next(); notice(`${state.words.length - before} 語を追加しました。重複する単語は追加していません。`); }
-  } catch (error) { notice(error.message); }
-  event.target.value = '';
-};
-$('export').onclick = () => {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })), anchor = document.createElement('a');
-  anchor.href = url; anchor.download = 'word-pocket-' + new Date().toISOString().slice(0, 10) + '.json'; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
-};
-$('restore').onchange = async event => {
-  try {
-    const file = event.target.files[0]; if (!file) return;
-    const restored = JSON.parse(await file.text());
-    if (!confirm('現在の単語と履歴をバックアップの内容に置き換え、すべての端末に同期しますか？')) return;
-    if (perform({ type: 'restore', state: restored })) { bag = []; last = null; session = 0; next(); notice('バックアップを復元し、同期しています。'); }
-  } catch (error) { notice(error.message); }
-  event.target.value = '';
-};
-
 $('word').onclick = async () => {
   const quickDefinition = $('quickDefinition');
   if (!quickDefinition.hidden) {
