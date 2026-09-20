@@ -188,7 +188,7 @@ function renderProgress() {
     const column = document.createElement('div'); column.className = 'chart-column';
     const value = document.createElement('strong'); value.textContent = `${item.percent}%`;
     const track = document.createElement('div'); track.className = 'chart-track';
-    const fill = document.createElement('span'); fill.style.height = `${item.percent}%`; track.append(fill);
+    const fill = document.createElement('span'); fill.className = item.percent < 50 ? 'low' : item.percent < 80 ? 'mid' : 'high'; fill.style.height = `${item.percent}%`; track.append(fill);
     const label = document.createElement('span'); label.textContent = `S${item.stage}`;
     column.append(track, label, value); $('progressBars').append(column);
     const detail = document.createElement('div'); detail.className = 'progress-detail'; detail.textContent = `Stage ${item.stage}　${item.understood}/${item.total} 語　${item.percent}%`; $('progressDetails').append(detail);
