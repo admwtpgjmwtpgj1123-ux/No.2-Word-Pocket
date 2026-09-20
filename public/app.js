@@ -294,6 +294,7 @@ function renderList() {
     heading.className = 'word-heading'; title.textContent = word.word; heading.append(title);
     const partOfSpeech = word.partOfSpeech || window.SEED?.find(item => item.id === word.id)?.partOfSpeech;
     if (partOfSpeech) { const part = document.createElement('span'); part.className = 'part-of-speech'; part.textContent = partOfSpeech; heading.append(part); }
+    const wordNumber = document.createElement('span'); wordNumber.className = 'word-number'; wordNumber.textContent = String(word.number); heading.append(wordNumber);
     const meaning = document.createElement('span'), detail = window.WORD_DETAILS?.[word.id];
     meaning.className = 'word-meaning'; meaning.textContent = detail ? [detail.definition, detail.synonyms ? `≒ ${detail.synonyms}` : '', detail.antonyms ? `↔︎ ${detail.antonyms}` : ''].filter(Boolean).join('\n') : 'English definition unavailable';
     left.append(heading, meaning);
