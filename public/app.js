@@ -111,6 +111,7 @@ function render() {
   stats();
   const word = state.words.find(item => item.id === current), record = state.records[current];
   $('word').textContent = word ? word.word : $('scope').value === 'new' ? 'この範囲は完了です' : '';
+  $('word').dataset.empty = String(!word);
   $('word').disabled = !word;
   $('stage').textContent = word ? (word.partOfSpeech ? `${word.partOfSpeech} · ` : '') + (word.stage ? `STAGE ${String(word.stage).padStart(2, '0')}` : '追加した単語') : '';
   $('number').textContent = word ? `No. ${String(word.number).padStart(4, '0')}` : '';
