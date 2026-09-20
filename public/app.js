@@ -244,8 +244,8 @@ function renderList() {
     left.type = 'button'; left.className = 'row-word'; left.setAttribute('aria-expanded', 'false'); left.setAttribute('aria-label', `${word.word}の例文を表示`);
     title.textContent = word.word; meta.textContent = `No. ${String(word.number).padStart(4, '0')} · Stage ${word.stage}`;
     const meaning = document.createElement('span'), detail = window.WORD_DETAILS?.[word.id];
-    meaning.className = 'word-meaning'; meaning.textContent = detail ? [`Meaning: ${detail.definition}`, detail.synonyms ? `Synonyms: ${detail.synonyms}` : '', detail.antonyms ? `Antonyms: ${detail.antonyms}` : ''].filter(Boolean).join('\n') : 'English definition unavailable';
-    left.append(title, meta, meaning);
+    meaning.className = 'word-meaning'; meaning.textContent = detail ? [detail.definition, detail.synonyms ? `≒ ${detail.synonyms}` : '', detail.antonyms ? `↔︎ ${detail.antonyms}` : ''].filter(Boolean).join('\n') : 'English definition unavailable';
+    left.append(title, meaning);
     const right = document.createElement('div'); right.className = `proficiency ${level.key}`;
     const summary = document.createElement('div'), label = document.createElement('strong'), count = document.createElement('span');
     summary.className = 'proficiency-summary'; label.className = 'proficiency-label'; label.textContent = level.label;
