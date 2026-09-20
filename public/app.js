@@ -35,8 +35,9 @@ async function getDefinitions(id) {
 }
 function showWordDetails(container, detail, word) {
   container.replaceChildren();
-  if (word?.partOfSpeech) {
-    const part = document.createElement('div'); part.className = 'quick-definition-pos'; part.textContent = word.partOfSpeech; container.append(part);
+  const partOfSpeech = word?.partOfSpeech || window.SEED?.find(item => item.id === word?.id)?.partOfSpeech;
+  if (partOfSpeech) {
+    const part = document.createElement('div'); part.className = 'quick-definition-pos'; part.textContent = partOfSpeech; container.append(part);
   }
   for (const [label, value] of [['Meaning', detail?.definition], ['Synonyms', detail?.synonyms], ['Antonyms', detail?.antonyms], ['Example', detail?.example]]) {
     if (!value) continue;
