@@ -141,6 +141,7 @@ $('undo').onclick = () => {
   current = previous.wordId; bag = previous.bag; session = Math.max(0, session - 1); last = null; render();
 };
 let cardTapX = null, cardTapY = null;
+let lastCardTapAt = 0;
 function advanceFromCardTap() {
   const before = current ? {current, bag:[...bag]} : null;
   next();
@@ -162,6 +163,11 @@ $('card').addEventListener('pointerup', event => {
   if (event.clientX < rect.left + rect.width / 2) returnFromCardTap(); else advanceFromCardTap();
 }, {passive:true});
 $('card').addEventListener('pointercancel', () => { cardTapX = cardTapY = null; }, {passive:true});
+$('card').addEventListener('touchend', event => {
+  const now = Date.now();
+  if (now - lastCardTapAt < 350) event.preventDefault();
+  lastCardTapAt = now;
+}, {passive:false});
 $('scope').onchange = () => { localStorage.setItem('word-pocket-scope', $('scope').value); bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
 $('studyStage').onchange = () => { localStorage.setItem('word-pocket-studyStage', $('studyStage').value); bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
 $('advancedCatalogTab').onclick = () => { setCatalogLevel('advanced'); bag = []; last = null; current = null; render(); next(); };

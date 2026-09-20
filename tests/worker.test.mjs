@@ -56,8 +56,9 @@ test('worker serves the app and blocks writes to asset routes', async () => {
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.match(html, /クラウド同期/);
-  assert.match(html, /style\.css\?v=61/);
-  assert.match(html, /app\.js\?v=61/);
+  assert.match(html, /maximum-scale=1,user-scalable=no/);
+  assert.match(html, /style\.css\?v=62/);
+  assert.match(html, /app\.js\?v=62/);
   const css = await (await worker.fetch(new Request(origin + '/style.css'), env)).text();
   assert.match(css, /#list \.row-word\{display:block/);
   assert.match(css, /grid-template-columns:minmax\(0,1\.08fr\) minmax\(0,\.92fr\)/);
@@ -66,6 +67,7 @@ test('worker serves the app and blocks writes to asset routes', async () => {
   assert.match(app, /heading\.append\(part\)/);
   assert.match(app, /advanceFromCardTap/);
   assert.match(app, /returnFromCardTap/);
+  assert.match(app, /lastCardTapAt/);
   assert.doesNotMatch(app, /swipeStartX/);
   assert.equal((await worker.fetch(new Request(origin + '/app.js', { method: 'POST' }), env)).status, 405);
 });
