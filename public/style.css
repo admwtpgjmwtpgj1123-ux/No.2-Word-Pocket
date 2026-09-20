@@ -39,3 +39,4 @@ summary{cursor:pointer;min-height:32px;font-weight:600;font-size:14px}textarea{d
 #catalogBadge{white-space:nowrap;font-size:11px}
 @media(max-width:480px){#catalogBadge{font-size:10px;max-width:none}}
 html,body{overscroll-behavior-y:auto}
+#pullSyncStatus{font-size:10px;font-weight:600;letter-spacing:0;color:#617187;white-space:nowrap}

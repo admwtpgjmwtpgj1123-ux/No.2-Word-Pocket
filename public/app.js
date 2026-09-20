@@ -25,7 +25,7 @@ function recordStudyTime() { if (document.hidden || view !== 'study') { studySta
 studyTimer = setInterval(recordStudyTime, 15000); document.addEventListener('visibilitychange', recordStudyTime);
 let pullStartY = null;
 document.addEventListener('touchstart', event => { if (window.scrollY <= 0) pullStartY = event.touches[0].clientY; }, {passive:true});
-document.addEventListener('touchend', event => { if (pullStartY === null) return; const distance = event.changedTouches[0].clientY - pullStartY; pullStartY = null; if (distance > 70 && window.scrollY <= 0) { notice('更新・同期しています…'); sync.sync(); } }, {passive:true});
+document.addEventListener('touchend', event => { if (pullStartY === null) return; const distance = event.changedTouches[0].clientY - pullStartY; pullStartY = null; if (distance > 70 && window.scrollY <= 0) { $('pullSyncStatus').textContent = '【同期中】'; sync.sync(); } }, {passive:true});
 
 async function getDefinitions(id) {
   const detail = window.WORD_DETAILS?.[id];
@@ -45,6 +45,7 @@ function setSyncStatus(message, synced) {
   $('syncStatus').textContent = message;
   $('syncStatus').classList.toggle('synced', synced);
   $('retrySync').hidden = synced || message.startsWith('同期中') || message.startsWith('同期を準備');
+  if (synced) $('pullSyncStatus').textContent = '';
 }
 
 const sync = new SyncEngine(window.SEED, nextState => {
