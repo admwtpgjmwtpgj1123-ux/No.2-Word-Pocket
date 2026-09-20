@@ -23,7 +23,6 @@
     <button id="studyTab" aria-current="page">学習する</button>
     <button id="listTab">単語一覧</button>
     <button id="progressTab">理解度</button>
-    <button id="dataTab">データ</button>
   </nav>
   <div class="catalog-tabs" role="tablist" aria-label="単語レベル">
     <button id="advancedCatalogTab" role="tab" aria-selected="true">上級</button>
@@ -83,12 +82,7 @@
     <div class="activity-legend"><span><i class="tested-dot"></i>回答</span><span><i class="remembered-dot"></i>覚えた</span><strong id="activitySummary"></strong></div>
     <div class="activity-chart" role="img" aria-label="日ごとの学習記録グラフ"><div id="activityBars" class="activity-bars-grid"></div></div>
   </section>
-  <section id="data" hidden>
-    <h1>学習データ</h1>
-    <div class="panel sync-panel"><h2>クラウド同期</h2><p>同じChatGPTアカウントで開くと、MacとiPhoneの学習履歴、累計×、メモ、追加単語を自動同期します。通信できない間の回答も端末に保管し、再接続後に送信します。</p></div>
-    <div class="panel"><h2>Markdownを追加</h2><p>「No.｜単語」の表、または1行に1単語のリストに対応。同じ単語の履歴は引き継ぎます。</p><label class="file">.md ファイルを選択<input id="import" type="file" accept=".md,.markdown,text/markdown,text/plain" multiple></label></div>
-    <div class="panel"><h2>履歴のバックアップ</h2><p>学習履歴はクラウドに自動保存されます。手元にも控えを置きたい場合はバックアップを保存できます。</p><button id="export" class="wide">バックアップを保存</button><label class="file">バックアップを復元<input id="restore" type="file" accept=".json,application/json"></label><p class="muted">復元すると現在の単語と履歴を置き換え、ほかの端末にも同期します。</p></div>
-  </section>
+<div hidden>クラウド同期</div>
 </main>
 <script src="words.js"></script>
 <script src="word-details.js"></script>

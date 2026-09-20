@@ -123,6 +123,7 @@ function answer(rating) {
   if (!current) return;
   const wordId = current, day = dateKey(new Date()), operation = perform({ type: 'answer', wordId, rating, day });
   if (!operation) return;
+  const breakdown = JSON.parse(localStorage.getItem('word-pocket-activity-breakdown') || '{}'); const dayCounts = breakdown[day] || {remembered:0,unsure:0,unknown:0}; dayCounts[rating]++; breakdown[day] = dayCounts; localStorage.setItem('word-pocket-activity-breakdown', JSON.stringify(breakdown));
   last = { wordId, operationId: operation.id, bag: [...bag] }; session++; next();
 }
 $('remembered').onclick = () => answer('remembered');
@@ -164,13 +165,13 @@ $('priorityOptions').hidden = $('mode').value !== 'priority';
 function navigate(name) {
   recordStudyTime();
   view = name;
-  for (const candidate of ['study', 'list', 'progress', 'data']) { $(candidate).hidden = candidate !== name; $(candidate + 'Tab').removeAttribute('aria-current'); }
+  for (const candidate of ['study', 'list', 'progress']) { $(candidate).hidden = candidate !== name; $(candidate + 'Tab').removeAttribute('aria-current'); }
   $(name + 'Tab').setAttribute('aria-current', 'page');
   if (name === 'list') renderList();
   if (name === 'progress') renderProgress();
 }
-for (const name of ['study', 'list', 'progress', 'data']) $(name + 'Tab').onclick = () => navigate(name);
-const navOrder = ['study', 'list', 'progress', 'data']; let navTouchX = null;
+for (const name of ['study', 'list', 'progress']) $(name + 'Tab').onclick = () => navigate(name);
+const navOrder = ['study', 'list', 'progress']; let navTouchX = null;
 $('nav').addEventListener('touchstart', event => { navTouchX = event.changedTouches[0].clientX; }, {passive:true});
 $('nav').addEventListener('touchend', event => { if (navTouchX === null) return; const delta = event.changedTouches[0].clientX - navTouchX; navTouchX = null; if (Math.abs(delta) < 45) return; const index = navOrder.indexOf(view), nextIndex = delta < 0 ? index + 1 : index - 1; if (nextIndex >= 0 && nextIndex < navOrder.length) navigate(navOrder[nextIndex]); }, {passive:true});
 
@@ -200,17 +201,15 @@ function renderActivity() {
   const days = Number($('activityRange').value), today = new Date(), entries = [];
   for (let offset = days - 1; offset >= 0; offset--) {
     const date = new Date(today); date.setDate(today.getDate() - offset);
-    const day = dateKey(date), counts = state.activity?.[day] || {tested:0,remembered:0};
-    entries.push({day, label:`${date.getMonth()+1}/${date.getDate()}`, minutes:Math.round((studyTimes()[day] || 0) / 60000), ...counts});
+    const day = dateKey(date), counts = state.activity?.[day] || {tested:0,remembered:0}, breakdown = JSON.parse(localStorage.getItem('word-pocket-activity-breakdown') || '{}')[day] || {};
+    entries.push({day, label:`${date.getMonth()+1}/${date.getDate()}`, minutes:Math.round((studyTimes()[day] || 0) / 60000), ...counts, ...breakdown});
   }
   const maximum = Math.max(1, ...entries.map(item => item.tested));
   $('activityBars').replaceChildren();
   for (const [index, item] of entries.entries()) {
     const column = document.createElement('div'); column.className = 'activity-column';
-    const bars = document.createElement('div'); bars.className = 'activity-bars'; bars.setAttribute('aria-label', `${item.day}: 学習 ${item.minutes} 分、回答 ${item.tested} 回、覚えた ${item.remembered} 回`); bars.title = `${item.day}: 学習 ${item.minutes}分`;
-    const tested = document.createElement('span'); tested.className = 'tested-bar'; tested.style.height = `${item.tested / maximum * 100}%`;
-    const remembered = document.createElement('span'); remembered.className = 'remembered-bar'; remembered.style.height = `${item.remembered / maximum * 100}%`;
-    bars.append(tested, remembered);
+    const bars = document.createElement('div'); bars.className = 'activity-bars'; bars.setAttribute('aria-label', `${item.day}: 学習 ${item.minutes} 分、回答 ${item.tested} 回（覚えた ${item.remembered}・怪しい ${item.unsure || 0}・わからない ${item.unknown || 0}）`); bars.title = `${item.day}: 学習 ${item.minutes}分`;
+    for (const [key, className] of [['remembered','remembered-bar'],['unsure','unsure-bar'],['unknown','unknown-bar']]) { const segment = document.createElement('span'); segment.className = className; segment.style.height = `${(item[key] || 0) / maximum * 100}%`; bars.append(segment); }
     const label = document.createElement('small'); label.textContent = days === 7 || index === 0 || index === entries.length - 1 || index % (days === 30 ? 5 : 15) === 0 ? item.label : '';
     column.append(bars, label); $('activityBars').append(column);
   }
