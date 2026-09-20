@@ -219,7 +219,7 @@ function renderActivity() {
   for (let offset = days - 1; offset >= 0; offset--) {
     const date = new Date(today); date.setDate(today.getDate() - offset);
     const day = dateKey(date), counts = state.activity?.[day] || {tested:0,remembered:0}, breakdown = JSON.parse(localStorage.getItem('word-pocket-activity-breakdown') || '{}')[day] || {};
-    entries.push({day, label:days === 7 ? ['日','月','火','水','木','金','土'][date.getDay()] : `${date.getMonth()+1}/${date.getDate()}`, minutes:Math.round((studyTimes()[day] || 0) / 60000), ...counts, ...breakdown});
+    entries.push({day, label:days === 7 ? `${date.getMonth()+1}/${date.getDate()} ${['日','月','火','水','木','金','土'][date.getDay()]}` : `${date.getMonth()+1}/${date.getDate()}`, minutes:Math.round((studyTimes()[day] || 0) / 60000), ...counts, ...breakdown});
   }
   const maximum = Math.max(1, ...entries.map(item => item.tested));
   $('activityBars').replaceChildren();
