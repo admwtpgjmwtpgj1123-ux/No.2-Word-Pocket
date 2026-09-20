@@ -266,9 +266,10 @@ function renderList() {
   $('listCount').textContent = `${words.length} 語`; $('rows').replaceChildren();
   for (const word of words) {
     const record = state.records[word.id], level = proficiency(record), row = document.createElement('div'); row.className = 'row';
-    const left = document.createElement('button'), title = document.createElement('strong'), meta = document.createElement('small');
-    left.type = 'button'; left.className = 'row-word'; left.setAttribute('aria-expanded', 'false'); left.setAttribute('aria-label', `${word.word}の例文を表示`);
+    const left = document.createElement('div'), title = document.createElement('strong'), meta = document.createElement('small');
+    left.className = 'row-word';
     title.textContent = word.word; meta.textContent = `No. ${String(word.number).padStart(4, '0')} · Stage ${word.stage}`;
+    if (word.partOfSpeech) { const part = document.createElement('span'); part.className = 'part-of-speech'; part.textContent = word.partOfSpeech; title.after(part); }
     const meaning = document.createElement('span'), detail = window.WORD_DETAILS?.[word.id];
     meaning.className = 'word-meaning'; meaning.textContent = detail ? [detail.definition, detail.synonyms ? `≒ ${detail.synonyms}` : '', detail.antonyms ? `↔︎ ${detail.antonyms}` : ''].filter(Boolean).join('\n') : 'English definition unavailable';
     left.append(title, meaning);
@@ -281,18 +282,9 @@ function renderList() {
     const meter = document.createElement('div'); meter.className = 'mistake-meter'; meter.setAttribute('role', 'progressbar'); meter.setAttribute('aria-label', `${word.word}の苦手度`); meter.setAttribute('aria-valuemin', '0'); meter.setAttribute('aria-valuemax', '10'); meter.setAttribute('aria-valuenow', String(level.meter)); meter.setAttribute('aria-valuetext', `苦手度 ${level.meter}/10、累計${level.misses}ポイント`);
     const fill = document.createElement('span'); fill.style.width = `${level.meter * 10}%`; meter.append(fill);
     const scale = document.createElement('div'); scale.className = 'meter-scale'; scale.innerHTML = '<span>0</span><span>10+</span>';
-    const listDefinition = document.createElement('div'); listDefinition.className = 'list-definition'; listDefinition.hidden = true; listDefinition.setAttribute('aria-live', 'polite');
-    left.onclick = async () => {
-      if (!listDefinition.hidden) { listDefinition.hidden = true; left.setAttribute('aria-expanded', 'false'); return; }
-      listDefinition.hidden = false; left.setAttribute('aria-expanded', 'true'); listDefinition.textContent = '読み込み中…';
-      try {
-        const detail = window.WORD_DETAILS?.[word.id];
-        listDefinition.textContent = detail?.example || 'この単語の例文はまだ登録されていません。';
-      }
-      catch { listDefinition.textContent = 'この単語の英語説明はまだ登録されていません。'; }
-    };
+    const listDefinition = document.createElement('div'); listDefinition.className = 'list-definition'; listDefinition.textContent = detail?.example || '例文は未登録です。';
     const bookmark = document.createElement('span'); bookmark.className = 'row-bookmark'; bookmark.textContent = state.bookmarks?.[word.id] ? '★' : ''; bookmark.setAttribute('aria-label', state.bookmarks?.[word.id] ? 'ブックマーク済み' : '');
-    right.append(bookmark, ratingCounts, summary, meter, scale); row.append(left, right, listDefinition); $('rows').append(row);
+    right.append(bookmark, ratingCounts, summary, meter, scale, listDefinition); row.append(left, right); $('rows').append(row);
   }
   if (!words.length) $('rows').textContent = '該当する単語はありません。';
 }
