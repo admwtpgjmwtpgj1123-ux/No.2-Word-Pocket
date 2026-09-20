@@ -38,3 +38,4 @@ summary{cursor:pointer;min-height:32px;font-weight:600;font-size:14px}textarea{d
 .activity-bars{display:flex;flex-direction:column;justify-content:flex-end}.activity-bars .remembered-bar{background:#41a988}.activity-bars .unsure-bar{background:#e3aa24}.activity-bars .unknown-bar{background:#d75b4c}.activity-bars>span{display:block;width:100%;min-height:0}
 #catalogBadge{white-space:nowrap;font-size:11px}
 @media(max-width:480px){#catalogBadge{font-size:10px;max-width:none}}
+html,body{overscroll-behavior-y:auto}

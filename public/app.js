@@ -23,6 +23,9 @@ const studyTimeKey = 'word-pocket-study-time'; let studyStartedAt = Date.now(), 
 function studyTimes() { try { return JSON.parse(localStorage.getItem(studyTimeKey) || '{}'); } catch { return {}; } }
 function recordStudyTime() { if (document.hidden || view !== 'study') { studyStartedAt = Date.now(); return; } const now = Date.now(), elapsed = Math.min(now - studyStartedAt, 60000); if (elapsed > 0) { const times = studyTimes(), day = dateKey(new Date()); times[day] = (times[day] || 0) + elapsed; localStorage.setItem(studyTimeKey, JSON.stringify(times)); } studyStartedAt = now; }
 studyTimer = setInterval(recordStudyTime, 15000); document.addEventListener('visibilitychange', recordStudyTime);
+let pullStartY = null;
+document.addEventListener('touchstart', event => { if (window.scrollY <= 0) pullStartY = event.touches[0].clientY; }, {passive:true});
+document.addEventListener('touchend', event => { if (pullStartY === null) return; const distance = event.changedTouches[0].clientY - pullStartY; pullStartY = null; if (distance > 70 && window.scrollY <= 0) { notice('更新・同期しています…'); sync.sync(); } }, {passive:true});
 
 async function getDefinitions(id) {
   const detail = window.WORD_DETAILS?.[id];
