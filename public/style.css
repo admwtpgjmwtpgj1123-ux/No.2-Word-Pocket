@@ -50,6 +50,7 @@ html,body{overscroll-behavior-y:auto}
 main.page-swipe-left{animation:page-swipe-left .24s ease-out}main.page-swipe-right{animation:page-swipe-right .24s ease-out}@keyframes page-swipe-left{from{opacity:.45;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}@keyframes page-swipe-right{from{opacity:.45;transform:translateX(-28px)}to{opacity:1;transform:translateX(0)}}
 main{touch-action:pan-y}
 #study .card,#study .card *{touch-action:none}#study .card{cursor:pointer}
+.quick-definition-pos{margin:0 0 6px;color:#a9bfd4;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:lowercase}
 
 /* Word list card: keep the reference two-column composition on iPhone. */
 #list .row{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:stretch;gap:12px;padding:16px 14px}

@@ -33,8 +33,11 @@ async function getDefinitions(id) {
   if (!detail) throw Error('definition unavailable');
   return detail;
 }
-function showWordDetails(container, detail) {
+function showWordDetails(container, detail, word) {
   container.replaceChildren();
+  if (word?.partOfSpeech) {
+    const part = document.createElement('div'); part.className = 'quick-definition-pos'; part.textContent = word.partOfSpeech; container.append(part);
+  }
   for (const [label, value] of [['Meaning', detail?.definition], ['Synonyms', detail?.synonyms], ['Antonyms', detail?.antonyms], ['Example', detail?.example]]) {
     if (!value) continue;
     const paragraph = document.createElement('p'); const strong = document.createElement('strong'); strong.textContent = `${label}: `; paragraph.append(strong, document.createTextNode(value)); container.append(paragraph);
@@ -321,7 +324,7 @@ $('word').onclick = async () => {
   quickDefinition.hidden = false; $('word').setAttribute('aria-expanded', 'true'); quickDefinition.textContent = '読み込み中…';
   try {
     const detail = await getDefinitions(id); if (current !== id) return;
-    showWordDetails(quickDefinition, detail);
+    showWordDetails(quickDefinition, detail, state.words.find(word => word.id === id));
   } catch { if (current === id) quickDefinition.textContent = 'この単語の英語説明はまだ登録されていません。'; }
 };
 
