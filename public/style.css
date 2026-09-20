@@ -33,3 +33,4 @@ summary{cursor:pointer;min-height:32px;font-weight:600;font-size:14px}textarea{d
 .list-controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end;margin:12px 0}.list-controls label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}.list-controls select{min-height:40px;padding:7px 8px;font-size:12px}.list-controls>select{margin-top:16px}@media(max-width:480px){.list-controls{gap:4px;margin:8px 0}.list-controls label{font-size:10px;gap:2px}.list-controls select{min-height:30px;padding:4px;font-size:10px}.list-controls>select{margin-top:12px}}
 #list input[type=search]{padding:13px;font-size:13px}
 @media(max-width:480px){#list input[type=search]{padding:10px;font-size:12px}}
+.chart-column{grid-template-rows:220px 20px 18px}.chart-column strong{font-size:11px}.chart-column>span{font-size:11px}@media(max-width:480px){.chart-column{grid-template-rows:185px 20px 16px}}
