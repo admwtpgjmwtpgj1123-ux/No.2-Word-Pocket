@@ -110,5 +110,8 @@ main{touch-action:pan-y}
 .activity-legend .unsure-dot{background:#e3aa24}.activity-legend .unknown-dot{background:#d75b4c}.activity-bars-grid .activity-bars>span{border-radius:0}.progress-chart .chart-track span{border-radius:0}
 #list .row-word .part-of-speech{padding:0;background:none;color:#405972;font-size:13px;font-weight:400;line-height:1.42;border-radius:0;vertical-align:baseline}
 #list .row-word .word-number{margin-left:auto;color:#405972;font-size:13px;font-weight:400;line-height:1.42;white-space:nowrap}
+#list .row-word .word-heading{flex-wrap:wrap;white-space:normal;row-gap:2px}
+#list .row-word .word-heading>strong{white-space:nowrap}
+#list .row-word .word-meta{display:flex;align-items:baseline;gap:8px;margin-left:auto;white-space:nowrap}
 @media(max-width:600px){#list .row-word .part-of-speech{padding:0;font-size:clamp(9px,2.4vw,10px);line-height:1.35}}
 @media(max-width:600px){#list .row-word .word-number{font-size:clamp(9px,2.4vw,10px);line-height:1.35}}

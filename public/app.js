@@ -292,9 +292,10 @@ function renderList() {
     const left = document.createElement('div'), heading = document.createElement('div'), title = document.createElement('strong');
     left.className = 'row-word';
     heading.className = 'word-heading'; title.textContent = word.word; heading.append(title);
+    const meta = document.createElement('span'); meta.className = 'word-meta';
     const partOfSpeech = word.partOfSpeech || window.SEED?.find(item => item.id === word.id)?.partOfSpeech;
-    if (partOfSpeech) { const part = document.createElement('span'); part.className = 'part-of-speech'; part.textContent = partOfSpeech; heading.append(part); }
-    const wordNumber = document.createElement('span'); wordNumber.className = 'word-number'; wordNumber.textContent = `No. ${String(word.number).padStart(2, '0')}`; heading.append(wordNumber);
+    if (partOfSpeech) { const part = document.createElement('span'); part.className = 'part-of-speech'; part.textContent = partOfSpeech; meta.append(part); }
+    const wordNumber = document.createElement('span'); wordNumber.className = 'word-number'; wordNumber.textContent = `No. ${String(word.number).padStart(2, '0')}`; meta.append(wordNumber); heading.append(meta);
     const meaning = document.createElement('span'), detail = window.WORD_DETAILS?.[word.id];
     meaning.className = 'word-meaning'; meaning.textContent = detail ? [detail.definition, detail.synonyms ? `≒ ${detail.synonyms}` : '', detail.antonyms ? `↔︎ ${detail.antonyms}` : ''].filter(Boolean).join('\n') : 'English definition unavailable';
     left.append(heading, meaning);
