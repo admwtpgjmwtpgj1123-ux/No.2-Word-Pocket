@@ -19,6 +19,10 @@ for (const id of ['studyStage','mode','scope']) {
 const savedThreshold = localStorage.getItem('word-pocket-threshold');
 if (savedThreshold) $('threshold').value = savedThreshold;
 const dateKey = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+const studyTimeKey = 'word-pocket-study-time'; let studyStartedAt = Date.now(), studyTimer;
+function studyTimes() { try { return JSON.parse(localStorage.getItem(studyTimeKey) || '{}'); } catch { return {}; } }
+function recordStudyTime() { if (document.hidden || view !== 'study') { studyStartedAt = Date.now(); return; } const now = Date.now(), elapsed = Math.min(now - studyStartedAt, 60000); if (elapsed > 0) { const times = studyTimes(), day = dateKey(new Date()); times[day] = (times[day] || 0) + elapsed; localStorage.setItem(studyTimeKey, JSON.stringify(times)); } studyStartedAt = now; }
+studyTimer = setInterval(recordStudyTime, 15000); document.addEventListener('visibilitychange', recordStudyTime);
 
 async function getDefinitions(id) {
   const detail = window.WORD_DETAILS?.[id];
@@ -158,6 +162,7 @@ $('threshold').onchange = () => { $('threshold').value = String(Math.max(1, Math
 $('priorityOptions').hidden = $('mode').value !== 'priority';
 
 function navigate(name) {
+  recordStudyTime();
   view = name;
   for (const candidate of ['study', 'list', 'progress', 'data']) { $(candidate).hidden = candidate !== name; $(candidate + 'Tab').removeAttribute('aria-current'); }
   $(name + 'Tab').setAttribute('aria-current', 'page');
@@ -196,13 +201,13 @@ function renderActivity() {
   for (let offset = days - 1; offset >= 0; offset--) {
     const date = new Date(today); date.setDate(today.getDate() - offset);
     const day = dateKey(date), counts = state.activity?.[day] || {tested:0,remembered:0};
-    entries.push({day, label:`${date.getMonth()+1}/${date.getDate()}`, ...counts});
+    entries.push({day, label:`${date.getMonth()+1}/${date.getDate()}`, minutes:Math.round((studyTimes()[day] || 0) / 60000), ...counts});
   }
   const maximum = Math.max(1, ...entries.map(item => item.tested));
   $('activityBars').replaceChildren();
   for (const [index, item] of entries.entries()) {
     const column = document.createElement('div'); column.className = 'activity-column';
-    const bars = document.createElement('div'); bars.className = 'activity-bars'; bars.setAttribute('aria-label', `${item.day}: 回答 ${item.tested} 回、覚えた ${item.remembered} 回`);
+    const bars = document.createElement('div'); bars.className = 'activity-bars'; bars.setAttribute('aria-label', `${item.day}: 学習 ${item.minutes} 分、回答 ${item.tested} 回、覚えた ${item.remembered} 回`); bars.title = `${item.day}: 学習 ${item.minutes}分`;
     const tested = document.createElement('span'); tested.className = 'tested-bar'; tested.style.height = `${item.tested / maximum * 100}%`;
     const remembered = document.createElement('span'); remembered.className = 'remembered-bar'; remembered.style.height = `${item.remembered / maximum * 100}%`;
     bars.append(tested, remembered);
@@ -210,7 +215,8 @@ function renderActivity() {
     column.append(bars, label); $('activityBars').append(column);
   }
   const totals = entries.reduce((sum, item) => ({tested:sum.tested + item.tested, remembered:sum.remembered + item.remembered}), {tested:0,remembered:0});
-  $('activitySummary').textContent = `${days}日間：回答 ${totals.tested} 回・覚えた ${totals.remembered} 回`;
+  const totalMinutes = entries.reduce((sum, item) => sum + item.minutes, 0);
+  $('activitySummary').textContent = `${days}日間：学習 ${totalMinutes}分・回答 ${totals.tested} 回・覚えた ${totals.remembered} 回`;
 }
 $('activityRange').onchange = renderActivity;
 
