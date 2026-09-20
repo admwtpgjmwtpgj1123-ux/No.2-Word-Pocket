@@ -26,6 +26,7 @@ studyTimer = setInterval(recordStudyTime, 15000); document.addEventListener('vis
 let pullStartY = null;
 document.addEventListener('touchstart', event => { if (window.scrollY <= 0) pullStartY = event.touches[0].clientY; }, {passive:true});
 document.addEventListener('touchend', event => { if (pullStartY === null) return; const distance = event.changedTouches[0].clientY - pullStartY; pullStartY = null; if (distance > 70 && window.scrollY <= 0) { $('pullSyncStatus').textContent = '【同期中】'; sync.sync(); } }, {passive:true});
+for (const gesture of ['gesturestart', 'gesturechange', 'gestureend']) $('card').addEventListener(gesture, event => event.preventDefault(), {passive:false});
 
 async function getDefinitions(id) {
   const detail = window.WORD_DETAILS?.[id];
