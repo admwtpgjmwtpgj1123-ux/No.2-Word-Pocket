@@ -212,6 +212,7 @@ function renderActivity() {
   }
   const maximum = Math.max(1, ...entries.map(item => item.tested));
   $('activityBars').replaceChildren();
+  $('activityBars').classList.remove('activity-slide'); void $('activityBars').offsetWidth; $('activityBars').classList.add('activity-slide');
   for (const [index, item] of entries.entries()) {
     const column = document.createElement('div'); column.className = 'activity-column';
     const bars = document.createElement('div'); bars.className = 'activity-bars'; bars.setAttribute('aria-label', `${item.day}: 学習 ${item.minutes} 分、回答 ${item.tested} 回（覚えた ${item.remembered}・怪しい ${item.unsure || 0}・わからない ${item.unknown || 0}）`); bars.title = `${item.day}: 学習 ${item.minutes}分`;
