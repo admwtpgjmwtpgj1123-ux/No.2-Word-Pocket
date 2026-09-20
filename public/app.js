@@ -102,6 +102,9 @@ function stats() {
   const records = state.words.filter(word => word.level === localStorage.getItem('word-pocket-catalog-level')).map(word => state.records[word.id]);
   const count = rating => records.filter(record => record && (record.rating || (record.known ? 'remembered' : 'unknown')) === rating).length;
   $('stats').innerHTML = `<span class="stat-remembered"><b>✓</b><strong>${count('remembered')}</strong></span><span class="stat-unsure"><b>△</b><strong>${count('unsure')}</strong></span><span class="stat-unknown"><b>×</b><strong>${count('unknown')}</strong></span>`;
+  const tallies = ['remembered', 'unsure', 'unknown'].map(count), tallySum = tallies.reduce((total, value) => total + value, 0);
+  ['bar-remembered', 'bar-unsure', 'bar-unknown'].forEach((name, index) => { $('statsBar').querySelector('.' + name).style.width = tallySum ? `${tallies[index] / tallySum * 100}%` : '0%'; });
+  $('statsBar').setAttribute('aria-label', `判定の内訳：覚えた ${tallies[0]}・怪しい ${tallies[1]}・わからない ${tallies[2]}`);
 }
 
 function render() {
@@ -117,7 +120,8 @@ function render() {
   const bookmarked = Boolean(state.bookmarks?.[current]);
   $('bookmark').disabled = !word || !sync.ready;
   $('bookmark').setAttribute('aria-pressed', String(bookmarked));
-  $('bookmark').textContent = bookmarked ? '★ ブックマーク済み' : '☆ ブックマーク';
+  $('bookmark').setAttribute('aria-label', bookmarked ? 'ブックマーク済み（タップで解除）' : 'ブックマーク');
+  $('word').dataset.size = word ? (word.word.length <= 8 ? 'l' : word.word.length <= 11 ? 'm' : 's') : 's';
   $('sessionCount').textContent = `今回 ${session} 回回答`;
   if (renderedWord !== current) { $('quickDefinition').replaceChildren(); $('quickDefinition').hidden = true; $('word').setAttribute('aria-expanded', 'false'); renderedWord = current; }
   if (view === 'list') renderList();
@@ -157,11 +161,11 @@ function returnFromCardTap() {
   const previous = swipeHistory.pop(); current = previous.current; bag = previous.bag; render();
 }
 $('card').addEventListener('pointerdown', event => {
-  if (event.button !== 0 || event.target.closest('#word')) return;
+  if (event.button !== 0 || event.target.closest('#word, #bookmark')) return;
   cardTapX = event.clientX; cardTapY = event.clientY;
 }, {passive:true});
 $('card').addEventListener('pointerup', event => {
-  if (cardTapX == null || event.target.closest('#word')) { cardTapX = cardTapY = null; return; }
+  if (cardTapX == null || event.target.closest('#word, #bookmark')) { cardTapX = cardTapY = null; return; }
   const startX = cardTapX, startY = cardTapY; cardTapX = cardTapY = null;
   if (Math.hypot(event.clientX - startX, event.clientY - startY) > 12) return;
   const rect = $('card').getBoundingClientRect();
@@ -169,6 +173,7 @@ $('card').addEventListener('pointerup', event => {
 }, {passive:true});
 $('card').addEventListener('pointercancel', () => { cardTapX = cardTapY = null; }, {passive:true});
 $('card').addEventListener('touchend', event => {
+  if (event.target.closest('#bookmark')) return;
   const now = Date.now();
   if (now - lastCardTapAt < 350) event.preventDefault();
   lastCardTapAt = now;
@@ -246,7 +251,7 @@ $('activityBars').addEventListener('touchstart', event => { if (Number($('activi
 $('activityBars').addEventListener('touchend', event => { if (activityTouchX === null) return; const delta = event.changedTouches[0].clientX - activityTouchX; activityTouchX = null; if (Math.abs(delta) < 45) return; activityWeekOffset += delta < 0 ? -1 : 1; renderActivity(); }, {passive:true});
 const appMain = document.querySelector('main'); let pagePointer = null;
 appMain.addEventListener('pointerdown', event => {
-  if (event.pointerType !== 'touch' || event.target.closest('nav, #word, .answers, .activity-chart, select, input')) return;
+  if (event.pointerType !== 'touch' || event.target.closest('nav, #word, #bookmark, .answers, .activity-chart, select, input')) return;
   pagePointer = { id:event.pointerId, x:event.clientX, y:event.clientY, section:$(view) };
   appMain.setPointerCapture(event.pointerId);
 });

@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Word Pocket｜英単語学習</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23172c45'/%3E%3Cpath d='m6 10 4 13 6-10 6 10 4-13' fill='none' stroke='%238ce0cf' stroke-width='3'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=65">
+  <link rel="stylesheet" href="style.css?v=66">
 </head>
 <body>
 <main>
@@ -32,6 +32,7 @@
   </div>
   <div id="notice" role="status"></div>
   <section id="study">
+    <div id="statsBar" class="stats-bar" role="img" aria-label="判定の内訳"><i class="bar-remembered"></i><i class="bar-unsure"></i><i class="bar-unknown"></i></div>
     <div class="study-controls">
       <label for="studyStage">ステージ
       <select id="studyStage">
@@ -49,16 +50,15 @@
       <button id="undo" disabled>ひとつ戻す</button>
     </div>
     <article id="card" class="card">
-      <div class="cardtop"><span id="stage"></span><span id="number"></span></div>
+      <div class="cardtop"><span id="stage"></span><span class="cardtop-right"><span id="number"></span><button id="bookmark" class="bookmark-button" type="button" aria-pressed="false" aria-label="ブックマーク"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><polygon points="12 2.8 14.9 8.9 21.6 9.7 16.7 14.3 18 21 12 17.7 6 21 7.3 14.3 2.4 9.7 9.1 8.9"/></svg></button></span></div>
       <div class="wordarea"><button id="word" class="word-trigger" type="button" aria-label="英語の説明を表示" aria-expanded="false"></button><p id="record"></p><div id="quickDefinition" class="quick-definition" aria-live="polite" hidden></div></div>
       <div class="cardbottom">今の理解度を選んでください</div>
     </article>
     <div class="answers">
-      <button id="remembered" disabled><span class="mark">✓</span><strong>覚えた</strong><small>苦手度 +0</small></button>
-      <button id="unsure" disabled><span class="mark">△</span><strong>怪しい</strong><small>苦手度 +1</small></button>
-      <button id="unknown" disabled><span class="mark">×</span><strong>わからない</strong><small>苦手度 +2</small></button>
+      <button id="remembered" disabled><span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></span><strong>覚えた</strong><small>苦手度 +0</small></button>
+      <button id="unsure" disabled><span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5L21 19.5H3z"/></svg></span><strong>怪しい</strong><small>苦手度 +1</small></button>
+      <button id="unknown" disabled><span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg></span><strong>わからない</strong><small>苦手度 +2</small></button>
     </div>
-    <button id="bookmark" class="bookmark-button" type="button" aria-pressed="false">☆ ブックマーク</button>
   </section>
   <section id="list" hidden>
     <input type="search" id="search" placeholder="単語を検索" aria-label="単語を検索">
@@ -82,8 +82,8 @@
   </section>
 <div hidden>クラウド同期</div>
 </main>
-<script src="words.js?v=65"></script>
-<script src="word-details.js?v=65"></script>
-<script type="module" src="app.js?v=65"></script>
+<script src="words.js?v=66"></script>
+<script src="word-details.js?v=66"></script>
+<script type="module" src="app.js?v=66"></script>
 </body>
 </html>
