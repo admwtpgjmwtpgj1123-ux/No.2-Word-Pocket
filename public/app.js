@@ -229,8 +229,21 @@ let activityTouchX = null;
 $('activityBars').addEventListener('touchstart', event => { if (Number($('activityRange').value) === 7) activityTouchX = event.touches[0].clientX; }, {passive:true});
 $('activityBars').addEventListener('touchend', event => { if (activityTouchX === null) return; const delta = event.changedTouches[0].clientX - activityTouchX; activityTouchX = null; if (Math.abs(delta) < 45) return; activityWeekOffset += delta < 0 ? -1 : 1; renderActivity(); }, {passive:true});
 let pageTouch = null;
-document.addEventListener('touchstart', event => { const target = event.target; if (target.closest('nav, .card, .answers, .activity-chart, select, input, button')) return; pageTouch = event.touches[0].clientX; }, {passive:true});
-document.addEventListener('touchend', event => { if (pageTouch === null) return; const delta = event.changedTouches[0].clientX - pageTouch; pageTouch = null; if (Math.abs(delta) < 55) return; const index = ['study','list','progress'].indexOf(view), nextIndex = delta < 0 ? index + 1 : index - 1; if (nextIndex >= 0 && nextIndex < 3) navigate(['study','list','progress'][nextIndex]); }, {passive:true});
+document.addEventListener('touchstart', event => {
+  const target = event.target;
+  if (target.closest('.card, .answers, .activity-chart, select, input')) return;
+  pageTouch = { x:event.touches[0].clientX, y:event.touches[0].clientY };
+}, {passive:true});
+document.addEventListener('touchend', event => {
+  if (!pageTouch) return;
+  const deltaX = event.changedTouches[0].clientX - pageTouch.x, deltaY = event.changedTouches[0].clientY - pageTouch.y;
+  pageTouch = null;
+  if (Math.abs(deltaX) < 45 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+  const pages = ['study','list','progress'], index = pages.indexOf(view), nextIndex = deltaX < 0 ? index + 1 : index - 1;
+  if (nextIndex < 0 || nextIndex >= pages.length) return;
+  const main = document.querySelector('main'); main.classList.remove('page-swipe-left','page-swipe-right'); void main.offsetWidth;
+  main.classList.add(deltaX < 0 ? 'page-swipe-left' : 'page-swipe-right'); navigate(pages[nextIndex]);
+}, {passive:true});
 
 function renderList() {
   const query = $('search').value.trim().toLowerCase(), filter = $('filter').value;
