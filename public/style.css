@@ -47,3 +47,4 @@ html,body{overscroll-behavior-y:auto}
 #list .row-word .word-meaning{display:block;white-space:pre-line;margin-top:4px;font-size:11px;line-height:1.35}
 #list .row-word strong{white-space:nowrap}#list .word-meaning{white-space:pre-line}
 main.page-swipe-left{animation:page-swipe-left .24s ease-out}main.page-swipe-right{animation:page-swipe-right .24s ease-out}@keyframes page-swipe-left{from{opacity:.45;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}@keyframes page-swipe-right{from{opacity:.45;transform:translateX(-28px)}to{opacity:1;transform:translateX(0)}}
+main{touch-action:pan-y}

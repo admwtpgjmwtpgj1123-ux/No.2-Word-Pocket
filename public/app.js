@@ -228,22 +228,32 @@ $('activityRange').onchange = () => { activityWeekOffset = 0; renderActivity(); 
 let activityTouchX = null;
 $('activityBars').addEventListener('touchstart', event => { if (Number($('activityRange').value) === 7) activityTouchX = event.touches[0].clientX; }, {passive:true});
 $('activityBars').addEventListener('touchend', event => { if (activityTouchX === null) return; const delta = event.changedTouches[0].clientX - activityTouchX; activityTouchX = null; if (Math.abs(delta) < 45) return; activityWeekOffset += delta < 0 ? -1 : 1; renderActivity(); }, {passive:true});
-let pageTouch = null;
-document.addEventListener('touchstart', event => {
-  const target = event.target;
-  if (target.closest('nav, #word, .answers, .activity-chart, select, input')) return;
-  pageTouch = { x:event.touches[0].clientX, y:event.touches[0].clientY };
-}, {passive:true});
-document.addEventListener('touchend', event => {
-  if (!pageTouch) return;
-  const deltaX = event.changedTouches[0].clientX - pageTouch.x, deltaY = event.changedTouches[0].clientY - pageTouch.y;
-  pageTouch = null;
+const appMain = document.querySelector('main'); let pagePointer = null;
+appMain.addEventListener('pointerdown', event => {
+  if (event.pointerType !== 'touch' || event.target.closest('nav, #word, .answers, .activity-chart, select, input')) return;
+  pagePointer = { id:event.pointerId, x:event.clientX, y:event.clientY, section:$(view) };
+  appMain.setPointerCapture(event.pointerId);
+});
+appMain.addEventListener('pointermove', event => {
+  if (!pagePointer || event.pointerId !== pagePointer.id) return;
+  const deltaX = event.clientX - pagePointer.x, deltaY = event.clientY - pagePointer.y;
+  if (Math.abs(deltaX) <= Math.abs(deltaY)) return;
+  pagePointer.section.style.transition = 'none';
+  pagePointer.section.style.transform = `translateX(${deltaX * .35}px)`;
+  pagePointer.section.style.opacity = String(Math.max(.65, 1 - Math.abs(deltaX) / 500));
+});
+function finishPageSwipe(event) {
+  if (!pagePointer || event.pointerId !== pagePointer.id) return;
+  const gesture = pagePointer, deltaX = event.clientX - gesture.x, deltaY = event.clientY - gesture.y;
+  pagePointer = null; gesture.section.style.transform = ''; gesture.section.style.opacity = ''; gesture.section.style.transition = '';
   if (Math.abs(deltaX) < 45 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
   const pages = ['study','list','progress'], index = pages.indexOf(view), nextIndex = deltaX < 0 ? index + 1 : index - 1;
   if (nextIndex < 0 || nextIndex >= pages.length) return;
-  const main = document.querySelector('main'); main.classList.remove('page-swipe-left','page-swipe-right'); void main.offsetWidth;
-  main.classList.add(deltaX < 0 ? 'page-swipe-left' : 'page-swipe-right'); navigate(pages[nextIndex]);
-}, {passive:true});
+  appMain.classList.remove('page-swipe-left','page-swipe-right'); void appMain.offsetWidth;
+  appMain.classList.add(deltaX < 0 ? 'page-swipe-left' : 'page-swipe-right'); navigate(pages[nextIndex]);
+}
+appMain.addEventListener('pointerup', finishPageSwipe);
+appMain.addEventListener('pointercancel', event => { if (pagePointer?.id === event.pointerId) { pagePointer.section.style.transform = ''; pagePointer.section.style.opacity = ''; pagePointer.section.style.transition = ''; pagePointer = null; } });
 
 function renderList() {
   const query = $('search').value.trim().toLowerCase(), filter = $('filter').value;
