@@ -62,16 +62,11 @@
   </section>
   <section id="list" hidden>
     <div class="sectionhead"><h1>単語一覧</h1><span id="listCount"></span></div>
-    <p class="muted">単語をタップすると、短い英語の説明を表示します。「覚えた・怪しい・わからない」の回答回数と苦手度も確認できます。</p>
-    <div class="level-legend" aria-label="判定ごとの苦手度"><span class="remembered">覚えた <b>+0</b></span><span class="unsure">怪しい <b>+1</b></span><span class="unknown">わからない <b>+2</b></span></div>
     <input type="search" id="search" placeholder="単語を検索" aria-label="単語を検索">
-    <div class="stagepicker">
-      <label for="listStage">一覧のステージ</label>
-      <select id="listStage"><option value="all">全ステージ</option><option value="1">ステージ 1</option><option value="2">ステージ 2</option><option value="3">ステージ 3</option><option value="4">ステージ 4</option><option value="5">ステージ 5</option><option value="6">ステージ 6</option><option value="7">ステージ 7</option><option value="8">ステージ 8</option><option value="9">ステージ 9</option><option value="10">ステージ 10</option><option value="0">追加した単語</option></select>
-    </div>
-    <div class="options">
-      <select id="filter" aria-label="状態で絞り込む"><option value="all">すべて</option><option value="remembered">✓ 覚えた</option><option value="unsure">△ 怪しい</option><option value="unknown">× わからない</option><option value="new">未学習</option><option value="bookmarked">☆ ブックマーク</option></select>
-      <select id="sort" aria-label="並び順"><option value="mistakes">苦手度が高い順</option><option value="number">単語番号順</option><option value="alpha">アルファベット順</option></select>
+    <div class="list-controls">
+      <label for="listStage">ステージ<select id="listStage"><option value="all">全ステージ</option><option value="1">ステージ 1</option><option value="2">ステージ 2</option><option value="3">ステージ 3</option><option value="4">ステージ 4</option><option value="5">ステージ 5</option><option value="6">ステージ 6</option><option value="7">ステージ 7</option><option value="8">ステージ 8</option><option value="9">ステージ 9</option><option value="10">ステージ 10</option><option value="0">追加した単語</option></select></label>
+      <label for="filter">ソート<select id="filter" aria-label="状態で絞り込む"><option value="all">すべて</option><option value="remembered">✓ 覚えた</option><option value="unsure">△ 怪しい</option><option value="unknown">× わからない</option><option value="new">未学習</option><option value="bookmarked">☆ ブックマーク</option></select></label>
+      <select id="sort" aria-label="順番"><option value="mistakes">苦手度が高い順</option><option value="number">単語番号順</option><option value="alpha">アルファベット順</option></select>
     </div>
     <div id="rows"></div>
   </section>
