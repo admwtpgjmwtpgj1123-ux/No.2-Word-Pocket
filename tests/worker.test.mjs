@@ -56,13 +56,16 @@ test('worker serves the app and blocks writes to asset routes', async () => {
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.match(html, /クラウド同期/);
-  assert.match(html, /style\.css\?v=60/);
-  assert.match(html, /app\.js\?v=60/);
+  assert.match(html, /style\.css\?v=61/);
+  assert.match(html, /app\.js\?v=61/);
   const css = await (await worker.fetch(new Request(origin + '/style.css'), env)).text();
   assert.match(css, /#list \.row-word\{display:block/);
   assert.match(css, /grid-template-columns:minmax\(0,1\.08fr\) minmax\(0,\.92fr\)/);
   const app = await (await worker.fetch(new Request(origin + '/app.js'), env)).text();
   assert.match(app, /heading\.className = 'word-heading'/);
   assert.match(app, /heading\.append\(part\)/);
+  assert.match(app, /advanceFromCardTap/);
+  assert.match(app, /returnFromCardTap/);
+  assert.doesNotMatch(app, /swipeStartX/);
   assert.equal((await worker.fetch(new Request(origin + '/app.js', { method: 'POST' }), env)).status, 405);
 });

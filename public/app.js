@@ -140,24 +140,28 @@ $('undo').onclick = () => {
   if (!perform({ type: 'undo', wordId: previous.wordId, target: previous.operationId })) return;
   current = previous.wordId; bag = previous.bag; session = Math.max(0, session - 1); last = null; render();
 };
-let swipeStartX = null, swipeStartY = null;
-$('word').addEventListener('touchstart', event => {
-  if (event.touches.length !== 1) return;
-  swipeStartX = event.touches[0].clientX; swipeStartY = event.touches[0].clientY;
+let cardTapX = null, cardTapY = null;
+function advanceFromCardTap() {
+  const before = current ? {current, bag:[...bag]} : null;
+  next();
+  if (before && current !== before.current) swipeHistory.push(before);
+}
+function returnFromCardTap() {
+  if (!swipeHistory.length) return;
+  const previous = swipeHistory.pop(); current = previous.current; bag = previous.bag; render();
+}
+$('card').addEventListener('pointerdown', event => {
+  if (event.button !== 0 || event.target.closest('#word')) return;
+  cardTapX = event.clientX; cardTapY = event.clientY;
 }, {passive:true});
-$('word').addEventListener('touchend', event => {
-  if (swipeStartX == null || !event.changedTouches.length) return;
-  const touch = event.changedTouches[0], dx = touch.clientX - swipeStartX, dy = touch.clientY - swipeStartY;
-  swipeStartX = swipeStartY = null;
-  if (Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy)) return;
-  if (dx < 0) {
-    const before = current ? {current, bag:[...bag]} : null;
-    next();
-    if (before && current !== before.current) swipeHistory.push(before);
-  } else if (swipeHistory.length) {
-    const previous = swipeHistory.pop(); current = previous.current; bag = previous.bag; render();
-  }
+$('card').addEventListener('pointerup', event => {
+  if (cardTapX == null || event.target.closest('#word')) { cardTapX = cardTapY = null; return; }
+  const startX = cardTapX, startY = cardTapY; cardTapX = cardTapY = null;
+  if (Math.hypot(event.clientX - startX, event.clientY - startY) > 12) return;
+  const rect = $('card').getBoundingClientRect();
+  if (event.clientX < rect.left + rect.width / 2) returnFromCardTap(); else advanceFromCardTap();
 }, {passive:true});
+$('card').addEventListener('pointercancel', () => { cardTapX = cardTapY = null; }, {passive:true});
 $('scope').onchange = () => { localStorage.setItem('word-pocket-scope', $('scope').value); bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
 $('studyStage').onchange = () => { localStorage.setItem('word-pocket-studyStage', $('studyStage').value); bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
 $('advancedCatalogTab').onclick = () => { setCatalogLevel('advanced'); bag = []; last = null; current = null; render(); next(); };
