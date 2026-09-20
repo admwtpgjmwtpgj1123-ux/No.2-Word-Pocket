@@ -57,8 +57,10 @@ test('worker serves the app and blocks writes to asset routes', async () => {
   const html = await page.text();
   assert.match(html, /クラウド同期/);
   assert.match(html, /maximum-scale=1,user-scalable=no/);
-  assert.match(html, /style\.css\?v=72/);
-  assert.match(html, /app\.js\?v=72/);
+  assert.match(html, /style\.css\?v=73/);
+  assert.match(html, /app\.js\?v=73/);
+  assert.match(html, /unsure-dot/);
+  assert.match(html, /unknown-dot/);
   const css = await (await worker.fetch(new Request(origin + '/style.css'), env)).text();
   assert.match(css, /#list \.row-word\{display:block/);
   assert.match(css, /grid-template-columns:minmax\(0,1\.08fr\) minmax\(0,\.92fr\)/);
