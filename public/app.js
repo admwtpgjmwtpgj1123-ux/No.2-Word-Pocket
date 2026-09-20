@@ -88,7 +88,7 @@ function next() {
 function stats() {
   const records = state.words.filter(word => word.level === localStorage.getItem('word-pocket-catalog-level')).map(word => state.records[word.id]);
   const count = rating => records.filter(record => record && (record.rating || (record.known ? 'remembered' : 'unknown')) === rating).length;
-  $('stats').innerHTML = `<span>✓ ${count('remembered')}</span><span>△ ${count('unsure')}</span><span>× ${count('unknown')}</span>`;
+  $('stats').innerHTML = `<span class="stat-remembered"><b>✓</b><strong>${count('remembered')}</strong></span><span class="stat-unsure"><b>△</b><strong>${count('unsure')}</strong></span><span class="stat-unknown"><b>×</b><strong>${count('unknown')}</strong></span>`;
 }
 
 function render() {

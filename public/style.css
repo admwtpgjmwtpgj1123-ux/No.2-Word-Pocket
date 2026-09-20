@@ -29,3 +29,4 @@ summary{cursor:pointer;min-height:32px;font-weight:600;font-size:14px}textarea{d
 #study .cardtop{font-size:16px;letter-spacing:1px}
 @media(max-width:480px){#study .cardtop{font-size:14px;letter-spacing:.5px}}
 #study .study-controls + .options{width:100%;justify-content:space-between}#study .study-controls + .options #undo{margin-left:auto}
+.catalog-stats span{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;line-height:1;border:1px solid currentColor}.catalog-stats b{font-size:1.15em}.catalog-stats strong{font-size:.95em}.catalog-stats .stat-remembered{color:#17745f;background:#dff6ee}.catalog-stats .stat-unsure{color:#8a6500;background:#fff3c7}.catalog-stats .stat-unknown{color:#a33d38;background:#fde5e3}@media(max-width:480px){.catalog-stats span{gap:3px;padding:3px 6px}}
