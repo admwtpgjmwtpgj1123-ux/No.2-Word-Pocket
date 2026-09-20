@@ -19,7 +19,7 @@ export function validateState(value) {
   if (!object(value) || !Array.isArray(value.words) || !value.words.length || value.words.length > 10000 || !object(value.records) || !object(value.notes || {}) || !object(value.bookmarks || {}) || !object(value.activity || {})) throw Error('単語データの形式が正しくありません。');
   const ids = new Set();
   for (const w of value.words) {
-    if (!object(w) || !identifier(w.id) || typeof w.word !== 'string' || w.id !== w.word.toLowerCase() || w.level != null && !levels.includes(w.level) || !Number.isSafeInteger(w.number) || w.number < 0 || !Number.isSafeInteger(w.stage) || w.stage < 0 || w.stage > 10 || ids.has(w.id)) throw Error('単語データの形式が正しくありません。');
+    if (!object(w) || !identifier(w.id) || typeof w.word !== 'string' || w.partOfSpeech != null && typeof w.partOfSpeech !== 'string' || w.id !== w.word.toLowerCase() || w.level != null && !levels.includes(w.level) || !Number.isSafeInteger(w.number) || w.number < 0 || !Number.isSafeInteger(w.stage) || w.stage < 0 || w.stage > 10 || ids.has(w.id)) throw Error('単語データの形式が正しくありません。');
     ids.add(w.id);
   }
   for (const [id,r] of Object.entries(value.records)) if (!ids.has(id) || !object(r) || typeof r.known !== 'boolean' || r.rating != null && !ratings.includes(r.rating) || !Number.isSafeInteger(r.misses) || r.misses < 0 || r.misses > 1000000000 || r.counts != null && (!object(r.counts) || ratings.some(key => !Number.isSafeInteger(r.counts[key] || 0) || (r.counts[key] || 0) < 0 || (r.counts[key] || 0) > 1000000000))) throw Error('学習履歴の形式が正しくありません。');
@@ -30,7 +30,7 @@ export function validateState(value) {
 }
 export function cleanState(value) {
   validateState(value);
-  const cleaned={words:value.words.map(({id,word,stage,number,level})=>({id,word,stage,number,level:level || 'advanced'})),records:Object.fromEntries(Object.entries(value.records).map(([id,r])=>[id,{known:r.known,rating:r.rating || (r.known?'remembered':'unknown'),misses:r.misses,counts:inferredCounts(r)}])),notes:{...value.notes},bookmarks:{...value.bookmarks},activity:Object.fromEntries(Object.entries(value.activity || {}).map(([day,counts])=>[day,{tested:counts.tested,remembered:counts.remembered}]))};
+  const cleaned={words:value.words.map(({id,word,stage,number,level,partOfSpeech})=>({id,word,stage,number,level:level || 'advanced',partOfSpeech:partOfSpeech || ''})),records:Object.fromEntries(Object.entries(value.records).map(([id,r])=>[id,{known:r.known,rating:r.rating || (r.known?'remembered':'unknown'),misses:r.misses,counts:inferredCounts(r)}])),notes:{...value.notes},bookmarks:{...value.bookmarks},activity:Object.fromEntries(Object.entries(value.activity || {}).map(([day,counts])=>[day,{tested:counts.tested,remembered:counts.remembered}]))};
   correctVocabulary(cleaned);
   return cleaned;
 }
@@ -69,7 +69,7 @@ export function validateOperation(op) {
     case 'add': if (!Array.isArray(op.words) || op.words.length > 5000 || op.words.some(w=>typeof w !== 'string' || !identifier(w.toLowerCase()))) throw Error('追加する単語の形式が正しくありません。'); break;
     case 'migrate': case 'restore': validateState(op.state); break;
     case 'correctVocabulary': break;
-    case 'catalog': if (!Array.isArray(op.words) || op.words.length > 2000 || op.words.some(w=>!object(w) || !identifier(w.id) || typeof w.word !== 'string' || w.id !== w.word.toLowerCase() || !levels.includes(w.level) || !Number.isSafeInteger(w.number) || !Number.isSafeInteger(w.stage))) throw Error('単語カタログの形式が正しくありません。'); break;
+    case 'catalog': if (!Array.isArray(op.words) || op.words.length > 2000 || op.words.some(w=>!object(w) || !identifier(w.id) || typeof w.word !== 'string' || w.partOfSpeech != null && typeof w.partOfSpeech !== 'string' || w.id !== w.word.toLowerCase() || !levels.includes(w.level) || !Number.isSafeInteger(w.number) || !Number.isSafeInteger(w.stage))) throw Error('単語カタログの形式が正しくありません。'); break;
     default: throw Error('対応していない操作です。');
   }
 }
