@@ -121,7 +121,6 @@ function render() {
   $('bookmark').disabled = !word || !sync.ready;
   $('bookmark').setAttribute('aria-pressed', String(bookmarked));
   $('bookmark').setAttribute('aria-label', bookmarked ? 'ブックマーク済み（タップで解除）' : 'ブックマーク');
-  $('word').dataset.size = word ? (word.word.length <= 8 ? 'l' : word.word.length <= 11 ? 'm' : 's') : 's';
   $('sessionCount').textContent = `今回 ${session} 回回答`;
   if (renderedWord !== current) { $('quickDefinition').replaceChildren(); $('quickDefinition').hidden = true; $('word').setAttribute('aria-expanded', 'false'); renderedWord = current; }
   if (view === 'list') renderList();
