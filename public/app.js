@@ -141,11 +141,11 @@ $('undo').onclick = () => {
   current = previous.wordId; bag = previous.bag; session = Math.max(0, session - 1); last = null; render();
 };
 let swipeStartX = null, swipeStartY = null;
-$('study').addEventListener('touchstart', event => {
+$('word').addEventListener('touchstart', event => {
   if (event.touches.length !== 1) return;
   swipeStartX = event.touches[0].clientX; swipeStartY = event.touches[0].clientY;
 }, {passive:true});
-$('study').addEventListener('touchend', event => {
+$('word').addEventListener('touchend', event => {
   if (swipeStartX == null || !event.changedTouches.length) return;
   const touch = event.changedTouches[0], dx = touch.clientX - swipeStartX, dy = touch.clientY - swipeStartY;
   swipeStartX = swipeStartY = null;
@@ -231,7 +231,7 @@ $('activityBars').addEventListener('touchend', event => { if (activityTouchX ===
 let pageTouch = null;
 document.addEventListener('touchstart', event => {
   const target = event.target;
-  if (target.closest('.card, .answers, .activity-chart, select, input')) return;
+  if (target.closest('nav, #word, .answers, .activity-chart, select, input')) return;
   pageTouch = { x:event.touches[0].clientX, y:event.touches[0].clientY };
 }, {passive:true});
 document.addEventListener('touchend', event => {
