@@ -57,8 +57,8 @@ test('worker serves the app and blocks writes to asset routes', async () => {
   const html = await page.text();
   assert.match(html, /クラウド同期/);
   assert.match(html, /maximum-scale=1,user-scalable=no/);
-  assert.match(html, /style\.css\?v=70/);
-  assert.match(html, /app\.js\?v=70/);
+  assert.match(html, /style\.css\?v=72/);
+  assert.match(html, /app\.js\?v=72/);
   const css = await (await worker.fetch(new Request(origin + '/style.css'), env)).text();
   assert.match(css, /#list \.row-word\{display:block/);
   assert.match(css, /grid-template-columns:minmax\(0,1\.08fr\) minmax\(0,\.92fr\)/);
@@ -70,6 +70,8 @@ test('worker serves the app and blocks writes to asset routes', async () => {
   assert.match(app, /lastCardTapAt/);
   assert.match(app, /gesturestart/);
   assert.doesNotMatch(app, /dataset\.size/);
+  assert.match(app, /\$\('activityBars'\)\.dataset\.range/);
+  assert.match(app, /\$\{Number\(item\.day\.slice\(5, 7\)\)\}月/);
   assert.match(app, /dataset\.empty/);
   assert.match(app, /quick-definition-pos/);
   assert.match(app, /window\.SEED\?\.find/);

@@ -233,12 +233,14 @@ function renderActivity() {
   }
   const maximum = Math.max(1, ...entries.map(item => item.tested));
   $('activityBars').replaceChildren();
+  $('activityBars').dataset.range = String(days);
   $('activityBars').classList.remove('activity-slide'); void $('activityBars').offsetWidth; $('activityBars').classList.add('activity-slide');
   for (const [index, item] of entries.entries()) {
     const column = document.createElement('div'); column.className = 'activity-column';
     const bars = document.createElement('div'); bars.className = 'activity-bars'; bars.setAttribute('aria-label', `${item.day}: 学習 ${item.minutes} 分、回答 ${item.tested} 回（覚えた ${item.remembered}・怪しい ${item.unsure || 0}・わからない ${item.unknown || 0}）`); bars.title = `${item.day}: 学習 ${item.minutes}分`;
     for (const [key, className] of [['remembered','remembered-bar'],['unsure','unsure-bar'],['unknown','unknown-bar']]) { const segment = document.createElement('span'); segment.className = className; segment.style.height = `${(item[key] || 0) / maximum * 100}%`; bars.append(segment); }
-    const label = document.createElement('small'); label.textContent = days === 7 || index === 0 || index === entries.length - 1 || index % (days === 30 ? 5 : 15) === 0 ? item.label : '';
+    const label = document.createElement('small');
+    label.textContent = days === 7 ? item.label : days === 30 && (index === 0 || new Date(`${item.day}T00:00:00`).getDate() === 1) ? `${Number(item.day.slice(5, 7))}月` : days !== 30 && (index === 0 || index === entries.length - 1 || index % 15 === 0) ? item.label : '';
     column.append(bars, label); $('activityBars').append(column);
   }
   const totals = entries.reduce((sum, item) => ({tested:sum.tested + item.tested, remembered:sum.remembered + item.remembered}), {tested:0,remembered:0});
