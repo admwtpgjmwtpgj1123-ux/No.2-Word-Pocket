@@ -28,3 +28,4 @@ summary{cursor:pointer;min-height:32px;font-weight:600;font-size:14px}textarea{d
 .study-controls + .options #undo{min-height:32px;padding:5px 10px;font-size:12px;background:#e5ebf1}
 #study .cardtop{font-size:16px;letter-spacing:1px}
 @media(max-width:480px){#study .cardtop{font-size:14px;letter-spacing:.5px}}
+#study .study-controls + .options{width:100%;justify-content:space-between}#study .study-controls + .options #undo{margin-left:auto}
