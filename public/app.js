@@ -165,6 +165,9 @@ function navigate(name) {
   if (name === 'progress') renderProgress();
 }
 for (const name of ['study', 'list', 'progress', 'data']) $(name + 'Tab').onclick = () => navigate(name);
+const navOrder = ['study', 'list', 'progress', 'data']; let navTouchX = null;
+$('nav').addEventListener('touchstart', event => { navTouchX = event.changedTouches[0].clientX; }, {passive:true});
+$('nav').addEventListener('touchend', event => { if (navTouchX === null) return; const delta = event.changedTouches[0].clientX - navTouchX; navTouchX = null; if (Math.abs(delta) < 45) return; const index = navOrder.indexOf(view), nextIndex = delta < 0 ? index + 1 : index - 1; if (nextIndex >= 0 && nextIndex < navOrder.length) navigate(navOrder[nextIndex]); }, {passive:true});
 
 function renderProgress() {
   const stages = Array.from({length:10}, (_, index) => {
