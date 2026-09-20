@@ -171,6 +171,7 @@ function navigate(name) {
   view = name;
   for (const candidate of ['study', 'list', 'progress']) { $(candidate).hidden = candidate !== name; $(candidate + 'Tab').removeAttribute('aria-current'); }
   $(name + 'Tab').setAttribute('aria-current', 'page');
+  $('listCount').hidden = name !== 'list';
   if (name === 'list') renderList();
   if (name === 'progress') renderProgress();
 }
@@ -266,13 +267,13 @@ function renderList() {
   $('listCount').textContent = `${words.length} 語`; $('rows').replaceChildren();
   for (const word of words) {
     const record = state.records[word.id], level = proficiency(record), row = document.createElement('div'); row.className = 'row';
-    const left = document.createElement('div'), title = document.createElement('strong'), meta = document.createElement('small');
+    const left = document.createElement('div'), heading = document.createElement('div'), title = document.createElement('strong');
     left.className = 'row-word';
-    title.textContent = word.word; meta.textContent = `No. ${String(word.number).padStart(4, '0')} · Stage ${word.stage}`;
-    if (word.partOfSpeech) { const part = document.createElement('span'); part.className = 'part-of-speech'; part.textContent = word.partOfSpeech; title.after(part); }
+    heading.className = 'word-heading'; title.textContent = word.word; heading.append(title);
+    if (word.partOfSpeech) { const part = document.createElement('span'); part.className = 'part-of-speech'; part.textContent = word.partOfSpeech; heading.append(part); }
     const meaning = document.createElement('span'), detail = window.WORD_DETAILS?.[word.id];
     meaning.className = 'word-meaning'; meaning.textContent = detail ? [detail.definition, detail.synonyms ? `≒ ${detail.synonyms}` : '', detail.antonyms ? `↔︎ ${detail.antonyms}` : ''].filter(Boolean).join('\n') : 'English definition unavailable';
-    left.append(title, meaning);
+    left.append(heading, meaning);
     const right = document.createElement('div'); right.className = `proficiency ${level.key}`;
     const summary = document.createElement('div'), label = document.createElement('strong'), count = document.createElement('span');
     summary.className = 'proficiency-summary'; label.className = 'proficiency-label'; label.textContent = level.label;

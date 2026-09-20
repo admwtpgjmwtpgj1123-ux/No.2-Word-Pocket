@@ -28,6 +28,7 @@
     <button id="advancedCatalogTab" role="tab" aria-selected="true">上級</button>
     <button id="ultraCatalogTab" role="tab" aria-selected="false">超上級</button>
     <div class="catalog-stats stats" id="stats"></div>
+    <span id="listCount" class="catalog-total" hidden></span>
   </div>
   <div id="notice" role="status"></div>
   <section id="study">
@@ -60,7 +61,6 @@
     <button id="bookmark" class="bookmark-button" type="button" aria-pressed="false">☆ ブックマーク</button>
   </section>
   <section id="list" hidden>
-    <div class="sectionhead"><h1>単語一覧</h1><span id="listCount"></span></div>
     <input type="search" id="search" placeholder="単語を検索" aria-label="単語を検索">
     <div class="list-controls">
       <label for="listStage">ステージ<select id="listStage"><option value="all">全ステージ</option><option value="1">ステージ 1</option><option value="2">ステージ 2</option><option value="3">ステージ 3</option><option value="4">ステージ 4</option><option value="5">ステージ 5</option><option value="6">ステージ 6</option><option value="7">ステージ 7</option><option value="8">ステージ 8</option><option value="9">ステージ 9</option><option value="10">ステージ 10</option><option value="0">追加した単語</option></select></label>
