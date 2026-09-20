@@ -228,6 +228,9 @@ $('activityRange').onchange = () => { activityWeekOffset = 0; renderActivity(); 
 let activityTouchX = null;
 $('activityBars').addEventListener('touchstart', event => { if (Number($('activityRange').value) === 7) activityTouchX = event.touches[0].clientX; }, {passive:true});
 $('activityBars').addEventListener('touchend', event => { if (activityTouchX === null) return; const delta = event.changedTouches[0].clientX - activityTouchX; activityTouchX = null; if (Math.abs(delta) < 45) return; activityWeekOffset += delta < 0 ? -1 : 1; renderActivity(); }, {passive:true});
+let pageTouch = null;
+document.addEventListener('touchstart', event => { const target = event.target; if (target.closest('nav, .card, .answers, .activity-chart, select, input, button')) return; pageTouch = event.touches[0].clientX; }, {passive:true});
+document.addEventListener('touchend', event => { if (pageTouch === null) return; const delta = event.changedTouches[0].clientX - pageTouch; pageTouch = null; if (Math.abs(delta) < 55) return; const index = ['study','list','progress'].indexOf(view), nextIndex = delta < 0 ? index + 1 : index - 1; if (nextIndex >= 0 && nextIndex < 3) navigate(['study','list','progress'][nextIndex]); }, {passive:true});
 
 function renderList() {
   const query = $('search').value.trim().toLowerCase(), filter = $('filter').value;
