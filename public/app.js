@@ -292,7 +292,8 @@ function renderList() {
     const left = document.createElement('div'), heading = document.createElement('div'), title = document.createElement('strong');
     left.className = 'row-word';
     heading.className = 'word-heading'; title.textContent = word.word; heading.append(title);
-    if (word.partOfSpeech) { const part = document.createElement('span'); part.className = 'part-of-speech'; part.textContent = word.partOfSpeech; heading.append(part); }
+    const partOfSpeech = word.partOfSpeech || window.SEED?.find(item => item.id === word.id)?.partOfSpeech;
+    if (partOfSpeech) { const part = document.createElement('span'); part.className = 'part-of-speech'; part.textContent = partOfSpeech; heading.append(part); }
     const meaning = document.createElement('span'), detail = window.WORD_DETAILS?.[word.id];
     meaning.className = 'word-meaning'; meaning.textContent = detail ? [detail.definition, detail.synonyms ? `≒ ${detail.synonyms}` : '', detail.antonyms ? `↔︎ ${detail.antonyms}` : ''].filter(Boolean).join('\n') : 'English definition unavailable';
     left.append(heading, meaning);
