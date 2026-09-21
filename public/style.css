@@ -108,6 +108,7 @@ main{touch-action:pan-y}
 @media(prefers-reduced-motion:reduce){#study .answers button{transition:none}#study .answers button:active:not(:disabled){transform:none}.stats-bar i{transition:none}}
 #study .wordarea{padding:10px 0 12px}
 .activity-legend .unsure-dot{background:#e3aa24}.activity-legend .unknown-dot{background:#d75b4c}.activity-bars-grid .activity-bars>span{border-radius:0}.progress-chart .chart-track span{border-radius:0}
+.activity-mode{display:flex;gap:6px;margin:10px 0 0}.activity-mode button{padding:5px 10px;border:1px solid #c6d4df;border-radius:999px;background:#fff;color:#52647a;font-size:12px}.activity-mode button.active{border-color:#29445f;background:#29445f;color:#fff}.time-dot{background:#5b8fd1}.activity-bars .time-bar{background:#5b8fd1;width:50%}
 #list .row-word .part-of-speech{padding:0;background:none;color:#405972;font-size:13px;font-weight:400;line-height:1.42;border-radius:0;vertical-align:baseline}
 #list .row-word .word-number{margin-left:auto;color:#405972;font-size:13px;font-weight:400;line-height:1.42;white-space:nowrap}
 #list .row-word .word-heading{flex-wrap:wrap;white-space:normal;row-gap:2px}

@@ -223,6 +223,12 @@ function renderProgress() {
 }
 
 let activityWeekOffset = 0;
+let activityMode = localStorage.getItem('word-pocket-activity-mode') || 'results';
+function renderActivityMode() {
+  document.querySelectorAll('[data-activity-mode]').forEach(button => button.classList.toggle('active', button.dataset.activityMode === activityMode));
+  const legend = document.querySelector('.activity-legend');
+  legend.innerHTML = activityMode === 'time' ? '<span><i class="time-dot"></i>学習時間</span><strong id="activitySummary"></strong>' : '<span><i class="tested-dot"></i>回答</span><span><i class="remembered-dot"></i>覚えた</span><span><i class="unsure-dot"></i>怪しい</span><span><i class="unknown-dot"></i>わからない</span><strong id="activitySummary"></strong>';
+}
 function renderActivity() {
   const days = Number($('activityRange').value), today = new Date(), entries = [];
   if (days === 7) today.setDate(today.getDate() + activityWeekOffset * 7);
@@ -231,23 +237,26 @@ function renderActivity() {
     const day = dateKey(date), counts = state.activity?.[day] || {tested:0,remembered:0}, breakdown = JSON.parse(localStorage.getItem('word-pocket-activity-breakdown') || '{}')[day] || {};
     entries.push({day, label:days === 7 ? `${date.getMonth()+1}/${date.getDate()} ${['日','月','火','水','木','金','土'][date.getDay()]}` : `${date.getMonth()+1}/${date.getDate()}`, minutes:Math.round((studyTimes()[day] || 0) / 60000), ...counts, ...breakdown});
   }
-  const maximum = Math.max(1, ...entries.map(item => item.tested));
+  const maximum = Math.max(1, ...(activityMode === 'time' ? entries.map(item => item.minutes) : entries.map(item => item.tested)));
   $('activityBars').replaceChildren();
   $('activityBars').dataset.range = String(days);
   $('activityBars').classList.remove('activity-slide'); void $('activityBars').offsetWidth; $('activityBars').classList.add('activity-slide');
   for (const [index, item] of entries.entries()) {
     const column = document.createElement('div'); column.className = 'activity-column';
     const bars = document.createElement('div'); bars.className = 'activity-bars'; bars.setAttribute('aria-label', `${item.day}: 学習 ${item.minutes} 分、回答 ${item.tested} 回（覚えた ${item.remembered}・怪しい ${item.unsure || 0}・わからない ${item.unknown || 0}）`); bars.title = `${item.day}: 学習 ${item.minutes}分`;
-    for (const [key, className] of [['remembered','remembered-bar'],['unsure','unsure-bar'],['unknown','unknown-bar']]) { const segment = document.createElement('span'); segment.className = className; segment.style.height = `${(item[key] || 0) / maximum * 100}%`; bars.append(segment); }
+    if (activityMode === 'time') { const segment = document.createElement('span'); segment.className = 'time-bar'; segment.style.height = `${item.minutes / maximum * 100}%`; bars.append(segment); }
+    else for (const [key, className] of [['remembered','remembered-bar'],['unsure','unsure-bar'],['unknown','unknown-bar']]) { const segment = document.createElement('span'); segment.className = className; segment.style.height = `${(item[key] || 0) / maximum * 100}%`; bars.append(segment); }
     const label = document.createElement('small');
     label.textContent = days === 7 ? item.label : days === 30 && (index === 0 || new Date(`${item.day}T00:00:00`).getDate() === 1) ? `${Number(item.day.slice(5, 7))}月` : days !== 30 && (index === 0 || index === entries.length - 1 || index % 15 === 0) ? item.label : '';
     column.append(bars, label); $('activityBars').append(column);
   }
   const totals = entries.reduce((sum, item) => ({tested:sum.tested + item.tested, remembered:sum.remembered + item.remembered}), {tested:0,remembered:0});
   const totalMinutes = entries.reduce((sum, item) => sum + item.minutes, 0);
-  $('activitySummary').textContent = `${days}日間：学習 ${totalMinutes}分・回答 ${totals.tested} 回・覚えた ${totals.remembered} 回`;
+  $('activitySummary').textContent = activityMode === 'time' ? `${days}日間：学習 ${totalMinutes}分` : `${days}日間：回答 ${totals.tested} 回・覚えた ${totals.remembered} 回`;
 }
 $('activityRange').onchange = () => { activityWeekOffset = 0; renderActivity(); };
+document.querySelectorAll('[data-activity-mode]').forEach(button => button.onclick = () => { activityMode = button.dataset.activityMode; localStorage.setItem('word-pocket-activity-mode', activityMode); renderActivityMode(); renderActivity(); });
+renderActivityMode();
 let activityTouchX = null;
 $('activityBars').addEventListener('touchstart', event => { if (Number($('activityRange').value) === 7) activityTouchX = event.touches[0].clientX; }, {passive:true});
 $('activityBars').addEventListener('touchend', event => { if (activityTouchX === null) return; const delta = event.changedTouches[0].clientX - activityTouchX; activityTouchX = null; if (Math.abs(delta) < 45) return; activityWeekOffset += delta < 0 ? -1 : 1; renderActivity(); }, {passive:true});

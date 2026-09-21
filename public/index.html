@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Word Pocket｜英単語学習</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23172c45'/%3E%3Cpath d='m6 10 4 13 6-10 6 10 4-13' fill='none' stroke='%238ce0cf' stroke-width='3'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=78">
+  <link rel="stylesheet" href="style.css?v=79">
 </head>
 <body>
 <main>
@@ -77,6 +77,7 @@
     </div>
     <div id="progressDetails" class="progress-details"></div>
     <div class="activity-head"><h2>学習の記録</h2><select id="activityRange" aria-label="表示期間"><option value="7">1週間</option><option value="30" selected>1か月</option><option value="90">3か月</option></select></div>
+    <div class="activity-mode" role="group" aria-label="グラフ表示"><button type="button" data-activity-mode="results" class="active">回答・判定</button><button type="button" data-activity-mode="time">学習時間</button></div>
     <div class="activity-legend"><span><i class="tested-dot"></i>回答</span><span><i class="remembered-dot"></i>覚えた</span><span><i class="unsure-dot"></i>怪しい</span><span><i class="unknown-dot"></i>わからない</span><strong id="activitySummary"></strong></div>
     <div class="activity-chart" role="img" aria-label="日ごとの学習記録グラフ"><div id="activityBars" class="activity-bars-grid"></div></div>
   </section>
@@ -84,6 +85,6 @@
 </main>
 <script src="words.js?v=72"></script>
 <script src="word-details.js?v=72"></script>
-<script type="module" src="app.js?v=78"></script>
+<script type="module" src="app.js?v=79"></script>
 </body>
 </html>
