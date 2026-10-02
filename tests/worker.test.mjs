@@ -57,8 +57,9 @@ test('worker serves the app and blocks writes to asset routes', async () => {
   const html = await page.text();
   assert.match(html, /クラウド同期/);
   assert.match(html, /maximum-scale=1,user-scalable=no/);
-  assert.match(html, /style\.css\?v=79/);
-  assert.match(html, /app\.js\?v=79/);
+  assert.match(html, /style\.css\?v=80/);
+  assert.match(html, /app\.js\?v=80/);
+  assert.match(html, /value="example"/);
   assert.match(html, /data-activity-mode="time"/);
   assert.match(html, /unsure-dot/);
   assert.match(html, /unknown-dot/);

@@ -5,7 +5,12 @@ export class SyncEngine {
     this.onChange=onChange;this.onStatus=onStatus;this.onWarning=onWarning;this.timer=null;
   }
   async request(method,operations) {
-    const response=await fetch('/api/sync',{method,credentials:'same-origin',cache:'no-store',headers:method==='POST'?{'Content-Type':'application/json'}:{},body:operations?JSON.stringify({operations}):undefined,signal:AbortSignal.timeout(15000)});
+    let response, lastError;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try { response = await fetch('/api/sync',{method,credentials:'same-origin',cache:'no-store',headers:method==='POST'?{'Content-Type':'application/json'}:{},body:operations?JSON.stringify({operations}):undefined,signal:AbortSignal.timeout(30000)}); break; }
+      catch (error) { lastError = error; if (attempt < 2 && (error.name === 'AbortError' || error.name === 'TimeoutError' || /abort|network/i.test(error.message))) await new Promise(resolve => setTimeout(resolve, 400 * (attempt + 1))); else throw error; }
+    }
+    if (!response) throw lastError || Error('同期に接続できません。');
     let result;try{result=await response.json();}catch{throw Error('同期に接続できません。アプリを開き直してください。');}
     if(!response.ok){const e=Error(result.error||'同期できませんでした。');e.status=response.status;throw e;}
     if(!result.userId||typeof result.userId!=='string')throw Error('ログイン情報を確認できません。');
@@ -78,7 +83,8 @@ export class SyncEngine {
     } catch(e) {
       if(e.status===401)this.ready=false;
       this.onStatus(this.queue.length?`未送信 ${this.queue.length} 件 · 再接続後に同期`:'同期できません · 再試行してください',false);
-      this.onWarning(e.message);
+      const aborted=e.name==='AbortError'||e.name==='TimeoutError'||/abort/i.test(e.message);
+      this.onWarning(aborted?'同期が時間内に完了しませんでした。通信状態を確認して再試行してください。':e.message);
     } finally {
       this.busy=false;
       if(this.queue.length&&this.ready){clearTimeout(this.timer);this.timer=setTimeout(()=>this.sync(),10000);}

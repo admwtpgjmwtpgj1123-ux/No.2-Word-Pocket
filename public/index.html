@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Word Pocket｜英単語学習</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23172c45'/%3E%3Cpath d='m6 10 4 13 6-10 6 10 4-13' fill='none' stroke='%238ce0cf' stroke-width='3'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=79">
+  <link rel="stylesheet" href="style.css?v=80">
 </head>
 <body>
 <main>
@@ -38,7 +38,7 @@
       <select id="studyStage">
         <option value="all">全ステージ</option><option value="1">ステージ 1</option><option value="2">ステージ 2</option><option value="3">ステージ 3</option><option value="4">ステージ 4</option><option value="5">ステージ 5</option><option value="6">ステージ 6</option><option value="7">ステージ 7</option><option value="8">ステージ 8</option><option value="9">ステージ 9</option><option value="10">ステージ 10</option><option value="0">追加した単語</option>
       </select></label>
-      <label for="mode">モード <select id="mode"><option value="random">ランダム</option><option value="ordered">番号順</option><option value="priority">苦手優先</option></select></label>
+      <label for="mode">モード <select id="mode"><option value="random">ランダム</option><option value="ordered">番号順</option><option value="priority">苦手優先</option><option value="example">例文のみ</option></select></label>
       <div id="priorityOptions" hidden>
         <label for="threshold">苦手度 <input id="threshold" type="number" min="1" max="10" step="1" value="3" inputmode="numeric"> 以上を優先</label>
         <p>最後が「怪しい・わからない」で、指定した苦手度以上の単語を約80%の確率で出題します。</p>
@@ -85,6 +85,6 @@
 </main>
 <script src="words.js?v=72"></script>
 <script src="word-details.js?v=72"></script>
-<script type="module" src="app.js?v=79"></script>
+<script type="module" src="app.js?v=80"></script>
 </body>
 </html>

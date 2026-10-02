@@ -88,6 +88,10 @@ function next() {
     current = choices.length ? choices[Math.floor(Math.random() * choices.length)].id : null;
     render(); return;
   }
+  if ($('mode').value === 'example') {
+    const allowed = pool(), choices = allowed.filter(word => word.id !== current);
+    current = (choices.length ? choices[Math.floor(Math.random() * choices.length)] : allowed[0])?.id || null; render(); return;
+  }
   const ids = new Set(allowed.map(word => word.id));
   bag = bag.filter(id => ids.has(id));
   if (!bag.length) {
@@ -110,7 +114,8 @@ function stats() {
 function render() {
   stats();
   const word = state.words.find(item => item.id === current), record = state.records[current];
-  $('word').textContent = word ? word.word : $('scope').value === 'new' ? 'この範囲は完了です' : '';
+  const exampleMode = $('mode').value === 'example';
+  $('word').textContent = word ? (exampleMode ? (window.WORD_DETAILS?.[word.id]?.example || '例文は未登録です。') : word.word) : $('scope').value === 'new' ? 'この範囲は完了です' : '';
   $('word').dataset.empty = String(!word);
   $('word').disabled = !word;
   $('stage').textContent = word ? (word.partOfSpeech ? `${word.partOfSpeech} · ` : '') + (word.stage ? `STAGE ${String(word.stage).padStart(2, '0')}` : '追加した単語') : '';
@@ -152,11 +157,15 @@ $('undo').onclick = () => {
 let cardTapX = null, cardTapY = null;
 let lastCardTapAt = 0;
 function advanceFromCardTap() {
+  if (Date.now() - lastCardTapAt < 280) return;
+  lastCardTapAt = Date.now();
   const before = current ? {current, bag:[...bag]} : null;
   next();
   if (before && current !== before.current) swipeHistory.push(before);
 }
 function returnFromCardTap() {
+  if (Date.now() - lastCardTapAt < 280) return;
+  lastCardTapAt = Date.now();
   if (!swipeHistory.length) return;
   const previous = swipeHistory.pop(); current = previous.current; bag = previous.bag; render();
 }

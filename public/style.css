@@ -40,6 +40,11 @@ summary{cursor:pointer;min-height:32px;font-weight:600;font-size:14px}textarea{d
 @media(max-width:480px){#catalogBadge{font-size:10px;max-width:none}}
 html,body{overscroll-behavior-y:auto}
 #pullSyncStatus{font-size:10px;font-weight:600;letter-spacing:0;color:#617187;white-space:nowrap}
+.header-status{flex:0 0 118px;min-height:70px;justify-content:flex-start}
+.header-status #syncStatus{display:block;min-height:17px;line-height:17px;white-space:nowrap}
+.header-status #retrySync{height:18px;line-height:14px}
+.header-status #retrySync[hidden]{display:block!important;visibility:hidden;pointer-events:none}
+@media(max-width:480px){header{min-height:70px}.header-status{flex-basis:112px;min-width:112px}.brand{min-width:0}.brand .logo{flex:0 0 auto}.brand{white-space:nowrap}}
 #overallProgress{font-size:24px;font-weight:700;letter-spacing:-.7px}.progress-details{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:480px){#overallProgress{font-size:21px}.progress-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.progress-detail{font-size:11px;padding:8px 6px}}
 .activity-bars-grid{overflow:hidden}.activity-slide{animation:activity-slide-in .14s cubic-bezier(.22,.7,.3,1);will-change:transform,opacity}@keyframes activity-slide-in{from{opacity:.35;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
 .activity-bars-grid[data-range="7"] .activity-bars>span{width:50%}
