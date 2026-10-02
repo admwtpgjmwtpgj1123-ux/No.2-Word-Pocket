@@ -199,14 +199,15 @@ $('priorityOptions').hidden = $('mode').value !== 'priority';
 function navigate(name) {
   recordStudyTime();
   view = name;
-  for (const candidate of ['study', 'list', 'progress']) { $(candidate).hidden = candidate !== name; $(candidate + 'Tab').removeAttribute('aria-current'); }
+  for (const candidate of ['study', 'list', 'progress', 'test']) { $(candidate).hidden = candidate !== name; $(candidate + 'Tab').removeAttribute('aria-current'); }
   $(name + 'Tab').setAttribute('aria-current', 'page');
   $('listCount').hidden = name !== 'list';
   if (name === 'list') renderList();
   if (name === 'progress') renderProgress();
+  if (name === 'test') renderTest();
 }
-for (const name of ['study', 'list', 'progress']) $(name + 'Tab').onclick = () => navigate(name);
-const navOrder = ['study', 'list', 'progress']; let navTouchX = null;
+for (const name of ['study', 'list', 'progress', 'test']) $(name + 'Tab').onclick = () => navigate(name);
+const navOrder = ['study', 'list', 'progress', 'test']; let navTouchX = null;
 $('nav').addEventListener('touchstart', event => { navTouchX = event.changedTouches[0].clientX; }, {passive:true});
 $('nav').addEventListener('touchend', event => { if (navTouchX === null) return; const delta = event.changedTouches[0].clientX - navTouchX; navTouchX = null; if (Math.abs(delta) < 45) return; const index = navOrder.indexOf(view), nextIndex = delta < 0 ? index + 1 : index - 1; if (nextIndex >= 0 && nextIndex < navOrder.length) navigate(navOrder[nextIndex]); }, {passive:true});
 
@@ -263,10 +264,24 @@ function renderActivity() {
   const totals = entries.reduce((sum, item) => ({tested:sum.tested + item.tested, remembered:sum.remembered + item.remembered}), {tested:0,remembered:0});
   const totalMinutes = entries.reduce((sum, item) => sum + item.minutes, 0);
   $('activitySummary').textContent = activityMode === 'time' ? `${days}日間：学習 ${totalMinutes}分` : `${days}日間：回答 ${totals.tested} 回・覚えた ${totals.remembered} 回`;
+  let cumulative = 0; $('cumulativeBars').replaceChildren();
+  for (const item of entries) { cumulative += item.remembered || 0; const column = document.createElement('div'); column.className = 'activity-column'; const bars = document.createElement('div'); bars.className = 'activity-bars'; const bar = document.createElement('span'); bar.className = 'cumulative-bar'; bar.style.height = `${Math.min(100, cumulative / Math.max(1, state.words.length) * 100)}%`; bars.append(bar); const label = document.createElement('small'); label.textContent = item.label; column.append(bars, label); $('cumulativeBars').append(column); }
 }
 $('activityRange').onchange = () => { activityWeekOffset = 0; renderActivity(); };
 document.querySelectorAll('[data-activity-mode]').forEach(button => button.onclick = () => { activityMode = button.dataset.activityMode; localStorage.setItem('word-pocket-activity-mode', activityMode); renderActivityMode(); renderActivity(); });
 renderActivityMode();
+let testCurrent = null;
+function testLog() { try { return JSON.parse(localStorage.getItem('word-pocket-tests') || '{}'); } catch { return {}; } }
+function renderTest() {
+  const stage = Number($('testStage').value), words = state.words.filter(word => word.level === localStorage.getItem('word-pocket-catalog-level') && word.stage === stage).sort((a,b)=>a.number-b.number); const log = testLog();
+  if (!testCurrent || !words.some(word => word.id === testCurrent)) testCurrent = words[0]?.id || null;
+  const word = words.find(item => item.id === testCurrent); $('testCard').textContent = word ? word.word : 'このステージに単語がありません';
+  const dates = [...new Set(words.flatMap(word => Object.keys(log[word.id] || {})))].sort(); const table = $('testTable'); table.replaceChildren(); if (!dates.length) { table.textContent = 'まだテスト記録がありません。'; return; }
+  const header = document.createElement('div'); header.className = 'test-row test-header'; header.innerHTML = `<strong>単語</strong>${dates.map(date=>`<span>${date.slice(5)}</span>`).join('')}`; table.append(header);
+  for (const word of words) { const row = document.createElement('div'); row.className = 'test-row'; row.innerHTML = `<strong>${word.word}</strong>${dates.map(date=>`<span>${log[word.id]?.[date] === 'remembered' ? '✓' : log[word.id]?.[date] === 'unsure' ? '△' : log[word.id]?.[date] === 'unknown' ? '×' : '—'}</span>`).join('')}`; table.append(row); }
+}
+$('testStage').onchange = () => { testCurrent = null; renderTest(); };
+document.querySelectorAll('[data-test-rating]').forEach(button => button.onclick = () => { if (!testCurrent) return; const log = testLog(), day = dateKey(new Date()); log[testCurrent] ||= {}; log[testCurrent][day] = button.dataset.testRating; localStorage.setItem('word-pocket-tests', JSON.stringify(log)); const words = state.words.filter(word => word.level === localStorage.getItem('word-pocket-catalog-level') && word.stage === Number($('testStage').value)).sort((a,b)=>a.number-b.number), index = words.findIndex(word => word.id === testCurrent); testCurrent = words[index + 1]?.id || words[0]?.id; renderTest(); });
 let activityTouchX = null;
 $('activityBars').addEventListener('touchstart', event => { if (Number($('activityRange').value) === 7) activityTouchX = event.touches[0].clientX; }, {passive:true});
 $('activityBars').addEventListener('touchend', event => { if (activityTouchX === null) return; const delta = event.changedTouches[0].clientX - activityTouchX; activityTouchX = null; if (Math.abs(delta) < 45) return; activityWeekOffset += delta < 0 ? -1 : 1; renderActivity(); }, {passive:true});
