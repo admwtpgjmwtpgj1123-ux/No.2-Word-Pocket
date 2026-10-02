@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Word Pocket｜英単語学習</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23172c45'/%3E%3Cpath d='m6 10 4 13 6-10 6 10 4-13' fill='none' stroke='%238ce0cf' stroke-width='3'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=84">
+  <link rel="stylesheet" href="style.css?v=85">
 </head>
 <body>
 <main>
@@ -83,11 +83,11 @@
     <div class="activity-chart" role="img" aria-label="日ごとの学習記録グラフ"><div id="activityBars" class="activity-bars-grid"></div></div>
     <div class="activity-cumulative-title">累積で覚えた単語数</div><div class="activity-chart cumulative-chart" role="img" aria-label="累積で覚えた単語数"><div id="cumulativeBars" class="activity-bars-grid"></div></div>
   </section>
-  <section id="test" hidden><div class="sectionhead"><h1>理解度テスト</h1><label>ステージ <select id="testStage"><option value="1">ステージ 1</option><option value="2">ステージ 2</option><option value="3">ステージ 3</option><option value="4">ステージ 4</option><option value="5">ステージ 5</option><option value="6">ステージ 6</option><option value="7">ステージ 7</option><option value="8">ステージ 8</option><option value="9">ステージ 9</option><option value="10">ステージ 10</option></select></label></div><div id="testCard" class="panel"></div><div class="test-answers"><button data-test-rating="remembered">✓ 覚えた</button><button data-test-rating="unsure">△ 怪しい</button><button data-test-rating="unknown">× わからない</button></div><h2>回答記録</h2><div id="testTable" class="test-table"></div></section>
+  <section id="test" hidden><div class="sectionhead"><h1>理解度テスト</h1><label>ステージ <select id="testStage"><option value="1">ステージ 1</option><option value="2">ステージ 2</option><option value="3">ステージ 3</option><option value="4">ステージ 4</option><option value="5">ステージ 5</option><option value="6">ステージ 6</option><option value="7">ステージ 7</option><option value="8">ステージ 8</option><option value="9">ステージ 9</option><option value="10">ステージ 10</option></select></label></div><button id="testStart" class="wide" type="button">テストを開始</button><div id="testCard" class="panel" hidden></div><div class="test-answers" hidden><button data-test-rating="remembered">✓ 覚えた</button><button data-test-rating="unsure">△ 怪しい</button><button data-test-rating="unknown">× わからない</button></div><p id="testProgress" class="muted"></p><h2>回答記録</h2><div id="testTable" class="test-table"></div></section>
 <div hidden>クラウド同期</div>
 </main>
 <script src="words.js?v=72"></script>
 <script src="word-details.js?v=72"></script>
-<script type="module" src="app.js?v=84"></script>
+<script type="module" src="app.js?v=85"></script>
 </body>
 </html>
