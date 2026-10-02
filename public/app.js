@@ -116,6 +116,7 @@ function render() {
   const word = state.words.find(item => item.id === current), record = state.records[current];
   const exampleMode = $('mode').value === 'example';
   $('word').textContent = word ? (exampleMode ? (window.WORD_DETAILS?.[word.id]?.example || '例文は未登録です。') : word.word) : $('scope').value === 'new' ? 'この範囲は完了です' : '';
+  $('word').dataset.exampleMode = String(exampleMode);
   $('word').dataset.empty = String(!word);
   $('word').disabled = !word;
   $('stage').textContent = word ? (word.partOfSpeech ? `${word.partOfSpeech} · ` : '') + (word.stage ? `STAGE ${String(word.stage).padStart(2, '0')}` : '追加した単語') : '';
