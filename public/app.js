@@ -334,6 +334,7 @@ function renderList() {
     const partOfSpeech = word.partOfSpeech || window.SEED?.find(item => item.id === word.id)?.partOfSpeech;
     if (partOfSpeech) { const part = document.createElement('span'); part.className = 'part-of-speech'; part.textContent = partOfSpeech; meta.append(part); }
     const wordNumber = document.createElement('span'); wordNumber.className = 'word-number'; wordNumber.textContent = `No. ${String(word.number).padStart(2, '0')}`; meta.append(wordNumber); heading.append(meta);
+    const answerCount = document.createElement('span'); answerCount.className = 'answer-count'; const counts = record?.counts || {}; answerCount.textContent = `回答 ${Object.values(counts).reduce((sum, value) => sum + (Number(value) || 0), 0)}回`; meta.append(answerCount);
     const meaning = document.createElement('span'), detail = window.WORD_DETAILS?.[word.id];
     meaning.className = 'word-meaning'; meaning.textContent = detail ? [detail.definition, detail.synonyms ? `≒ ${detail.synonyms}` : '', detail.antonyms ? `↔︎ ${detail.antonyms}` : ''].filter(Boolean).join('\n') : 'English definition unavailable';
     left.append(heading, meaning);
