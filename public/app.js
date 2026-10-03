@@ -69,7 +69,21 @@ function pool() {
   });
 }
 
+const studyPositionKey = 'word-pocket-study-position';
+function saveStudyPosition() {
+  if (!current) return;
+  localStorage.setItem(studyPositionKey, JSON.stringify({level:localStorage.getItem('word-pocket-catalog-level'),stage:$('studyStage').value,mode:$('mode').value,scope:$('scope').value,current,bag:[...bag]}));
+}
+function restoreStudyPosition() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(studyPositionKey) || 'null');
+    if (!saved || saved.level !== localStorage.getItem('word-pocket-catalog-level') || saved.stage !== $('studyStage').value || saved.mode !== $('mode').value || saved.scope !== $('scope').value || !state.words.some(word => word.id === saved.current)) return false;
+    current = saved.current; bag = Array.isArray(saved.bag) ? saved.bag.filter(id => state.words.some(word => word.id === id)) : []; render(); return true;
+  } catch { return false; }
+}
+
 function next() {
+  if (!current && restoreStudyPosition()) return;
   const allowed = pool();
   if ($('mode').value === 'ordered') {
     const currentNumber = state.words.find(word => word.id === current)?.number ?? -1;
@@ -129,6 +143,7 @@ function render() {
   $('bookmark').setAttribute('aria-pressed', String(bookmarked));
   $('bookmark').setAttribute('aria-label', bookmarked ? 'ブックマーク済み（タップで解除）' : 'ブックマーク');
   $('sessionCount').textContent = `今回 ${session} 回回答`;
+  saveStudyPosition();
   if (renderedWord !== current) { $('quickDefinition').replaceChildren(); $('quickDefinition').hidden = true; $('word').setAttribute('aria-expanded', 'false'); renderedWord = current; }
   if (view === 'list') renderList();
   if (view === 'progress') renderProgress();
