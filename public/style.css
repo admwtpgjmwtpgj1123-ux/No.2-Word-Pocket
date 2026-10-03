@@ -121,6 +121,7 @@ main{touch-action:pan-y}
 #list .row-word .word-heading{flex-wrap:wrap;white-space:normal;row-gap:2px}
 #list .row-word .word-heading>strong{white-space:nowrap}
 #list .row-word .word-meta{display:flex;align-items:baseline;gap:8px;margin-left:auto;white-space:nowrap}
-#list .row-word .answer-count{color:#718398;font-size:11px;font-weight:400;line-height:1.42;white-space:nowrap}
+#list .proficiency .answer-count{grid-column:2;grid-row:2;color:#718398;font-size:11px;font-weight:400;line-height:1.2;text-align:right;white-space:nowrap}
+#list .proficiency .mistake-meter{max-width:80px}
 @media(max-width:600px){#list .row-word .part-of-speech{padding:0;font-size:clamp(9px,2.4vw,10px);line-height:1.35}}
-@media(max-width:600px){#list .row-word .word-number{font-size:clamp(9px,2.4vw,10px);line-height:1.35}#list .row-word .answer-count{font-size:clamp(8px,2.2vw,9px);line-height:1.35}}
+@media(max-width:600px){#list .row-word .word-number{font-size:clamp(9px,2.4vw,10px);line-height:1.35}#list .proficiency .answer-count{font-size:clamp(8px,2.2vw,9px);line-height:1.2}}

@@ -349,7 +349,6 @@ function renderList() {
     const partOfSpeech = word.partOfSpeech || window.SEED?.find(item => item.id === word.id)?.partOfSpeech;
     if (partOfSpeech) { const part = document.createElement('span'); part.className = 'part-of-speech'; part.textContent = partOfSpeech; meta.append(part); }
     const wordNumber = document.createElement('span'); wordNumber.className = 'word-number'; wordNumber.textContent = `No. ${String(word.number).padStart(2, '0')}`; meta.append(wordNumber); heading.append(meta);
-    const answerCount = document.createElement('span'); answerCount.className = 'answer-count'; const counts = record?.counts || {}; answerCount.textContent = `回答 ${Object.values(counts).reduce((sum, value) => sum + (Number(value) || 0), 0)}回`; meta.append(answerCount);
     const meaning = document.createElement('span'), detail = window.WORD_DETAILS?.[word.id];
     meaning.className = 'word-meaning'; meaning.textContent = detail ? [detail.definition, detail.synonyms ? `≒ ${detail.synonyms}` : '', detail.antonyms ? `↔︎ ${detail.antonyms}` : ''].filter(Boolean).join('\n') : 'English definition unavailable';
     left.append(heading, meaning);
@@ -361,10 +360,11 @@ function renderList() {
     ratingCounts.innerHTML = `<span class="remembered">✓ ${level.counts.remembered}</span><span class="unsure">△ ${level.counts.unsure}</span><span class="unknown">× ${level.counts.unknown}</span>`;
     const meter = document.createElement('div'); meter.className = 'mistake-meter'; meter.setAttribute('role', 'progressbar'); meter.setAttribute('aria-label', `${word.word}の苦手度`); meter.setAttribute('aria-valuemin', '0'); meter.setAttribute('aria-valuemax', '10'); meter.setAttribute('aria-valuenow', String(level.meter)); meter.setAttribute('aria-valuetext', `苦手度 ${level.meter}/10、累計${level.misses}ポイント`);
     const fill = document.createElement('span'); fill.style.width = `${level.meter * 10}%`; meter.append(fill);
+    const answerCount = document.createElement('span'); answerCount.className = 'answer-count'; const counts = record?.counts || {}; answerCount.textContent = `回答 ${Object.values(counts).reduce((sum, value) => sum + (Number(value) || 0), 0)}回`;
     const scale = document.createElement('div'); scale.className = 'meter-scale'; scale.innerHTML = '<span>0</span><span>10+</span>';
     const listDefinition = document.createElement('div'); listDefinition.className = 'list-definition'; listDefinition.textContent = detail?.example || '例文は未登録です。';
     const bookmark = document.createElement('span'); bookmark.className = 'row-bookmark'; bookmark.textContent = state.bookmarks?.[word.id] ? '★' : ''; bookmark.setAttribute('aria-label', state.bookmarks?.[word.id] ? 'ブックマーク済み' : '');
-    right.append(bookmark, ratingCounts, summary, meter, scale, listDefinition); row.append(left, right); $('rows').append(row);
+    right.append(bookmark, ratingCounts, meter, answerCount, summary, scale, listDefinition); row.append(left, right); $('rows').append(row);
   }
   if (!words.length) $('rows').textContent = '該当する単語はありません。';
 }
