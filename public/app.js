@@ -2,14 +2,17 @@ import { SyncEngine } from './sync-client.js';
 import { proficiency } from './sync-model.js';
 
 const $ = id => document.getElementById(id);
-let state = { words: window.SEED, records: {}, notes: {}, bookmarks: {} };
+const catalogSeed = [...window.SEED, ...(window.TARGET_SEED || [])];
+let state = { words: catalogSeed, records: {}, notes: {}, bookmarks: {} };
 let current = null, bag = [], last = null, session = 0, view = 'study', noteTimer = null, renderedWord = null, swipeHistory = [];
 const savedCatalogLevel = localStorage.getItem('word-pocket-catalog-level') || 'advanced';
 function setCatalogLevel(level) {
   localStorage.setItem('word-pocket-catalog-level', level);
   $('advancedCatalogTab').setAttribute('aria-selected', String(level === 'advanced'));
   $('ultraCatalogTab').setAttribute('aria-selected', String(level === 'ultra'));
-  $('catalogBadge').textContent = `英英英単語 · ${level === 'ultra' ? '超上級' : '上級'}`;
+  $('targetCatalogTab').setAttribute('aria-selected', String(level === 'target1900'));
+  $('catalogBadge').textContent = level === 'target1900' ? 'ターゲット1900' : `英英英単語 · ${level === 'ultra' ? '超上級' : '上級'}`;
+  for (const id of ['studyStage','listStage','testStage']) { const select = $(id); if (!select) continue; for (let stage = 11; stage <= 19; stage++) if (!select.querySelector(`option[value="${stage}"]`)) { const option = document.createElement('option'); option.value = String(stage); option.textContent = `ステージ ${stage}`; select.append(option); } }
 }
 setCatalogLevel(savedCatalogLevel);
 for (const id of ['studyStage','mode','scope']) {
@@ -53,7 +56,7 @@ function setSyncStatus(message, synced) {
   if (synced) $('pullSyncStatus').textContent = '';
 }
 
-const sync = new SyncEngine(window.SEED, nextState => {
+const sync = new SyncEngine(catalogSeed, nextState => {
   const previous = current;
   state = nextState;
   if (!state.words.some(word => word.id === previous)) current = null;
@@ -207,6 +210,7 @@ $('scope').onchange = () => { localStorage.setItem('word-pocket-scope', $('scope
 $('studyStage').onchange = () => { localStorage.setItem('word-pocket-studyStage', $('studyStage').value); bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
 $('advancedCatalogTab').onclick = () => { setCatalogLevel('advanced'); bag = []; last = null; current = null; render(); next(); };
 $('ultraCatalogTab').onclick = () => { setCatalogLevel('ultra'); bag = []; last = null; current = null; next(); };
+$('targetCatalogTab').onclick = () => { setCatalogLevel('target1900'); bag = []; last = null; current = null; next(); };
 $('mode').onchange = () => { localStorage.setItem('word-pocket-mode', $('mode').value); $('priorityOptions').hidden = $('mode').value !== 'priority'; bag = []; last = null; if ($('mode').value === 'ordered') current = null; next(); };
 $('threshold').onchange = () => { $('threshold').value = String(Math.max(1, Math.min(10, Math.round(Number($('threshold').value) || 3)))); localStorage.setItem('word-pocket-threshold', $('threshold').value); bag = []; last = null; next(); };
 $('priorityOptions').hidden = $('mode').value !== 'priority';
@@ -227,7 +231,7 @@ $('nav').addEventListener('touchstart', event => { navTouchX = event.changedTouc
 $('nav').addEventListener('touchend', event => { if (navTouchX === null) return; const delta = event.changedTouches[0].clientX - navTouchX; navTouchX = null; if (Math.abs(delta) < 45) return; const index = navOrder.indexOf(view), nextIndex = delta < 0 ? index + 1 : index - 1; if (nextIndex >= 0 && nextIndex < navOrder.length) navigate(navOrder[nextIndex]); }, {passive:true});
 
 function renderProgress() {
-  const stages = Array.from({length:10}, (_, index) => {
+  const stages = Array.from({length:localStorage.getItem('word-pocket-catalog-level') === 'target1900' ? 19 : 10}, (_, index) => {
     const stage = index + 1, words = state.words.filter(word => word.level === localStorage.getItem('word-pocket-catalog-level') && word.stage === stage);
     const understood = words.filter(word => proficiency(state.records[word.id]).key === 'remembered').length;
     return {stage, total:words.length, understood, percent:words.length ? Math.round(understood / words.length * 100) : 0};
