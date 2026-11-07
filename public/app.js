@@ -58,7 +58,8 @@ function setSyncStatus(message, synced) {
 
 const sync = new SyncEngine(catalogSeed, nextState => {
   const previous = current;
-  state = nextState;
+  const known = new Set(nextState.words.map(word => word.id));
+  state = {...nextState, words:[...nextState.words, ...catalogSeed.filter(word => !known.has(word.id))]};
   if (!state.words.some(word => word.id === previous)) current = null;
   if (!current) next(); else render();
 }, setSyncStatus, notice);
