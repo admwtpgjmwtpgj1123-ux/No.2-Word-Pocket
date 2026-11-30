@@ -40,7 +40,7 @@
       <select id="studyStage">
         <option value="all">全ステージ</option><option value="1">ステージ 1</option><option value="2">ステージ 2</option><option value="3">ステージ 3</option><option value="4">ステージ 4</option><option value="5">ステージ 5</option><option value="6">ステージ 6</option><option value="7">ステージ 7</option><option value="8">ステージ 8</option><option value="9">ステージ 9</option><option value="10">ステージ 10</option><option value="0">追加した単語</option>
       </select></label>
-      <label for="mode">モード <select id="mode"><option value="random">ランダム</option><option value="ordered">番号順</option><option value="priority">苦手優先</option><option value="example">例文のみ</option></select></label>
+      <label for="mode">モード <select id="mode"><option value="random">ランダム</option><option value="ordered">番号順</option><option value="priority">苦手優先</option><option value="pickup">Pickupのみ</option><option value="example">例文のみ</option></select></label>
       <div id="priorityOptions" hidden>
         <label for="threshold">苦手度 <input id="threshold" type="number" min="1" max="10" step="1" value="3" inputmode="numeric"> 以上を優先</label>
         <p>最後が「怪しい・わからない」で、指定した苦手度以上の単語を約80%の確率で出題します。</p>
@@ -52,7 +52,7 @@
       <button id="undo" disabled>ひとつ戻す</button>
     </div>
     <article id="card" class="card">
-      <div class="cardtop"><span id="stage"></span><span class="cardtop-right"><span id="number"></span><button id="bookmark" class="bookmark-button" type="button" aria-pressed="false" aria-label="ブックマーク"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><polygon points="12 2.8 14.9 8.9 21.6 9.7 16.7 14.3 18 21 12 17.7 6 21 7.3 14.3 2.4 9.7 9.1 8.9"/></svg></button></span></div>
+      <div class="cardtop"><span id="stage"></span><span class="cardtop-right"><span id="number"></span><button id="bookmark" class="bookmark-button" type="button" aria-pressed="false" aria-label="ブックマーク"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><polygon points="12 2.8 14.9 8.9 21.6 9.7 16.7 14.3 18 21 12 17.7 6 21 7.3 14.3 2.4 9.7 9.1 8.9"/></svg></button><button id="pickup" class="pickup-button" type="button" aria-pressed="false" aria-label="Pickupに追加">Pickup</button></span></div>
       <div class="wordarea"><button id="word" class="word-trigger" type="button" aria-label="英語の説明を表示" aria-expanded="false"></button><p id="record"></p><div id="quickDefinition" class="quick-definition" aria-live="polite" hidden></div></div>
       <div class="cardbottom">今の理解度を選んでください</div>
     </article>

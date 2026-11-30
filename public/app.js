@@ -3,7 +3,7 @@ import { proficiency } from './sync-model.js';
 
 const $ = id => document.getElementById(id);
 const catalogSeed = [...window.SEED, ...(window.TARGET_SEED || [])];
-let state = { words: catalogSeed, records: {}, notes: {}, bookmarks: {} };
+let state = { words: catalogSeed, records: {}, notes: {}, bookmarks: {}, pickups: {} };
 let current = null, bag = [], last = null, session = 0, view = 'study', noteTimer = null, renderedWord = null, swipeHistory = [];
 const savedCatalogLevel = localStorage.getItem('word-pocket-catalog-level') || 'advanced';
 function setCatalogLevel(level) {
@@ -69,6 +69,7 @@ function pool() {
     if (word.level !== localStorage.getItem('word-pocket-catalog-level')) return false;
     const record = state.records[word.id];
     if ($('studyStage').value !== 'all' && String(word.stage) !== $('studyStage').value) return false;
+    if ($('mode').value === 'pickup' && !state.pickups?.[word.id]) return false;
     return $('scope').value === 'weak' ? record && !record.known : $('scope').value === 'new' ? !record : true;
   });
 }
@@ -143,9 +144,13 @@ function render() {
   $('remembered').disabled = $('unsure').disabled = $('unknown').disabled = !word || !sync.ready;
   $('undo').disabled = !last || !sync.ready;
   const bookmarked = Boolean(state.bookmarks?.[current]);
+  const picked = Boolean(state.pickups?.[current]);
   $('bookmark').disabled = !word || !sync.ready;
   $('bookmark').setAttribute('aria-pressed', String(bookmarked));
   $('bookmark').setAttribute('aria-label', bookmarked ? 'ブックマーク済み（タップで解除）' : 'ブックマーク');
+  $('pickup').disabled = !word || !sync.ready;
+  $('pickup').setAttribute('aria-pressed', String(picked));
+  $('pickup').setAttribute('aria-label', picked ? 'Pickup済み（タップで解除）' : 'Pickupに追加');
   $('sessionCount').textContent = `今回 ${session} 回回答`;
   saveStudyPosition();
   if (renderedWord !== current) { $('quickDefinition').replaceChildren(); $('quickDefinition').hidden = true; $('word').setAttribute('aria-expanded', 'false'); renderedWord = current; }
@@ -168,6 +173,7 @@ $('remembered').onclick = () => answer('remembered');
 $('unsure').onclick = () => answer('unsure');
 $('unknown').onclick = () => answer('unknown');
 $('bookmark').onclick = () => { if (current) perform({ type: 'bookmark', wordId: current, bookmarked: !state.bookmarks?.[current] }); };
+$('pickup').onclick = () => { if (current) perform({ type: 'pickup', wordId: current, bookmarked: !state.pickups?.[current] }); };
 $('undo').onclick = () => {
   if (!last) return;
   const previous = last;
@@ -190,11 +196,11 @@ function returnFromCardTap() {
   const previous = swipeHistory.pop(); current = previous.current; bag = previous.bag; render();
 }
 $('card').addEventListener('pointerdown', event => {
-  if (event.button !== 0 || event.target.closest('#word, #bookmark')) return;
+  if (event.button !== 0 || event.target.closest('#word, #bookmark, #pickup')) return;
   cardTapX = event.clientX; cardTapY = event.clientY;
 }, {passive:true});
 $('card').addEventListener('pointerup', event => {
-  if (cardTapX == null || event.target.closest('#word, #bookmark')) { cardTapX = cardTapY = null; return; }
+  if (cardTapX == null || event.target.closest('#word, #bookmark, #pickup')) { cardTapX = cardTapY = null; return; }
   const startX = cardTapX, startY = cardTapY; cardTapX = cardTapY = null;
   if (Math.hypot(event.clientX - startX, event.clientY - startY) > 12) return;
   const rect = $('card').getBoundingClientRect();
@@ -202,7 +208,7 @@ $('card').addEventListener('pointerup', event => {
 }, {passive:true});
 $('card').addEventListener('pointercancel', () => { cardTapX = cardTapY = null; }, {passive:true});
 $('card').addEventListener('touchend', event => {
-  if (event.target.closest('#bookmark')) return;
+  if (event.target.closest('#bookmark, #pickup')) return;
   const now = Date.now();
   if (now - lastCardTapAt < 350) event.preventDefault();
   lastCardTapAt = now;
@@ -317,7 +323,7 @@ $('activityBars').addEventListener('touchstart', event => { if (Number($('activi
 $('activityBars').addEventListener('touchend', event => { if (activityTouchX === null) return; const delta = event.changedTouches[0].clientX - activityTouchX; activityTouchX = null; if (Math.abs(delta) < 45) return; activityWeekOffset += delta < 0 ? -1 : 1; renderActivity(); }, {passive:true});
 const appMain = document.querySelector('main'); let pagePointer = null;
 appMain.addEventListener('pointerdown', event => {
-  if (event.pointerType !== 'touch' || event.target.closest('nav, #word, #bookmark, .answers, .activity-chart, select, input')) return;
+  if (event.pointerType !== 'touch' || event.target.closest('nav, #word, #bookmark, #pickup, .answers, .activity-chart, select, input')) return;
   pagePointer = { id:event.pointerId, x:event.clientX, y:event.clientY, section:$(view) };
   appMain.setPointerCapture(event.pointerId);
 });

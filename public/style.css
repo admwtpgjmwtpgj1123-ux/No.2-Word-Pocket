@@ -93,6 +93,8 @@ main{touch-action:pan-y}
 #study .card .bookmark-button[aria-pressed="true"]{color:#f2c94c}
 #study .card .bookmark-button svg{width:24px;height:24px;fill:none;pointer-events:none}
 #study .card .bookmark-button[aria-pressed="true"] svg{fill:currentColor}
+#study .card .pickup-button{border:1px solid #8ca2b8;border-radius:999px;background:transparent;color:#b4bfd6;font-size:11px;padding:5px 8px;min-height:28px;margin-left:6px}
+#study .card .pickup-button[aria-pressed="true"]{background:#f7d98a;border-color:#c59b35;color:#5a4300}
 #study .word-trigger{font-family:'Iowan Old Style','Charter',Georgia,serif;font-weight:500;line-height:1.05;letter-spacing:-.01em;margin:6px 0 0;font-size:clamp(34px,calc(12vw - 8px),46px)}
 #study .word-trigger[data-empty="true"]{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;font-size:clamp(16px,5vw,24px);white-space:nowrap;letter-spacing:0}
 #study .word-trigger:after{width:max-content;max-width:100%;margin:14px auto 0;padding:7px 14px;border-radius:999px;background:#ffffff1f;color:#dce4f4;font-size:12px;font-weight:500;letter-spacing:0}
