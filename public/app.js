@@ -6,6 +6,10 @@ const catalogSeed = [...window.SEED, ...(window.TARGET_SEED || [])];
 let state = { words: catalogSeed, records: {}, notes: {}, bookmarks: {}, pickups: {} };
 let current = null, bag = [], last = null, session = 0, view = 'study', noteTimer = null, renderedWord = null, swipeHistory = [];
 const savedCatalogLevel = localStorage.getItem('word-pocket-catalog-level') || 'advanced';
+if (location.hostname.endsWith('.workers.dev') && !localStorage.getItem('word-pocket-access-code')) {
+  const code = window.prompt('Word Pocketのログインコードを入力してください。iPhoneとMac miniで同じコードを使います。');
+  if (code) localStorage.setItem('word-pocket-access-code', code.trim());
+}
 function setCatalogLevel(level) {
   localStorage.setItem('word-pocket-catalog-level', level);
   $('advancedCatalogTab').setAttribute('aria-selected', String(level === 'advanced'));

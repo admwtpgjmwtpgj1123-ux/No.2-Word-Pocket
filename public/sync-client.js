@@ -7,7 +7,7 @@ export class SyncEngine {
   async request(method,operations) {
     let response, lastError;
     for (let attempt = 0; attempt < 3; attempt++) {
-      try { response = await fetch('/api/sync',{method,credentials:'same-origin',cache:'no-store',headers:method==='POST'?{'Content-Type':'application/json'}:{},body:operations?JSON.stringify({operations}):undefined,signal:AbortSignal.timeout(30000)}); break; }
+      try { const access=localStorage.getItem('word-pocket-access-code'); const headers=method==='POST'?{'Content-Type':'application/json'}:{}; if(access)headers['x-word-pocket-access']=access; response = await fetch('/api/sync',{method,credentials:'same-origin',cache:'no-store',headers,body:operations?JSON.stringify({operations}):undefined,signal:AbortSignal.timeout(30000)}); break; }
       catch (error) { lastError = error; if (attempt < 2 && (error.name === 'AbortError' || error.name === 'TimeoutError' || /abort|network/i.test(error.message))) await new Promise(resolve => setTimeout(resolve, 400 * (attempt + 1))); else throw error; }
     }
     if (!response) throw lastError || Error('同期に接続できません。');

@@ -41,7 +41,9 @@ export default {
   async fetch(request,env) {
     const url=new URL(request.url);
     if(url.pathname==='/api/sync') {
-      const user=request.headers.get('oai-authenticated-user-id');
+      const directCode=request.headers.get('x-word-pocket-access');
+      const directUser=env.ACCESS_CODE && directCode === env.ACCESS_CODE;
+      const user=directUser ? 'word-pocket-owner' : request.headers.get('oai-authenticated-user-id');
       if(!user)return json({error:'同じChatGPTアカウントでログインしてください。'},401);
       if(user.length>300)return json({error:'Invalid identity'},401);
       try {
@@ -51,7 +53,8 @@ export default {
         // Production origin is fixed; local preview is deliberately loopback-only.
         const origin=request.headers.get('origin');
         const local=env.LOCAL_PREVIEW===true && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin||'');
-        if(origin!==PRIMARY_ORIGIN&&!local)return json({error:'送信元を確認できません。アプリを開き直してください。'},403);
+        const allowedOrigin=env.PUBLIC_ORIGIN || PRIMARY_ORIGIN;
+        if(origin!==allowedOrigin&&origin!==PRIMARY_ORIGIN&&!local)return json({error:'送信元を確認できません。アプリを開き直してください。'},403);
         if(!request.headers.get('content-type')?.startsWith('application/json'))return json({error:'JSON required'},415);
         const text=await request.text();
         if(new TextEncoder().encode(text).length>1100000)return json({error:'送信データが大きすぎます。'},413);

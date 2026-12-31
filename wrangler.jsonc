@@ -1,0 +1,13 @@
+{
+  "name": "word-pocket-direct",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-12-13",
+  "workers_dev": true,
+  "vars": {"PUBLIC_ORIGIN": "https://word-pocket-direct.ad-mwtpgj-mwtpgj-1123.workers.dev"},
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "word-pocket-direct",
+    "database_id": "256c28ba-4ebc-4ab5-b100-c73e4974017a",
+    "migrations_dir": "drizzle"
+  }]
+}
