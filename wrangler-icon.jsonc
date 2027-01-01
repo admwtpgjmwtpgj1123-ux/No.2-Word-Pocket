@@ -1,0 +1,7 @@
+{
+  "name": "word-pocket-icon",
+  "main": "icon-worker.js",
+  "compatibility_date": "2026-12-13",
+  "workers_dev": true,
+  "assets": { "directory": "./icon-public", "binding": "ASSETS" }
+}
