@@ -1,8 +1,9 @@
 import {readFile,mkdir,writeFile,readdir,rm,cp} from 'node:fs/promises';
 const assets={};
 for(const name of await readdir('public')) {
-  const type=name.endsWith('.html')?'text/html; charset=utf-8':name.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8';
-  assets['/'+name]={type,body:await readFile('public/'+name,'utf8')};
+  const type=name.endsWith('.html')?'text/html; charset=utf-8':name.endsWith('.css')?'text/css; charset=utf-8':name.endsWith('.png')?'image/png':name.endsWith('.svg')?'image/svg+xml':'text/javascript; charset=utf-8';
+  const binary=type.startsWith('image/');
+  assets['/'+name]={type,body:binary?(await readFile('public/'+name)).toString('base64'):await readFile('public/'+name,'utf8'),encoding:binary?'base64':'utf8'};
 }
 const seed=JSON.parse(assets['/words.js'].body.replace(/^window.SEED=/,'').replace(/;\s*$/,''));
 const model=(await readFile('public/sync-model.js','utf8')).replace(/^export /gm,'');

@@ -82,6 +82,7 @@ export default {
     const path=url.pathname==='/'?'/index.html':url.pathname;
     if(!Object.hasOwn(ASSETS,path))return new Response('Not found',{status:404});
     const asset=ASSETS[path];
-    return new Response(request.method==='HEAD'?null:asset.body,{headers:{'content-type':asset.type,'cache-control':'no-cache','x-content-type-options':'nosniff','referrer-policy':'same-origin'}});
+    const body=asset.encoding==='base64' ? Uint8Array.from(atob(asset.body), character => character.charCodeAt(0)) : asset.body;
+    return new Response(request.method==='HEAD'?null:body,{headers:{'content-type':asset.type,'cache-control':'no-cache','x-content-type-options':'nosniff','referrer-policy':'same-origin'}});
   }
 };
