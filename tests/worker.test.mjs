@@ -23,30 +23,30 @@ class D1 {
     catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }
 }
-const origin = 'https://word-pocket-marukawa.ad-mwtpgj-mwtpgj-112.chatgpt.site';
+const origin = 'https://word-pocket-direct.ad-mwtpgj-mwtpgj-1123.workers.dev';
 const request = (method, user, body, requestOrigin = origin) => new Request(origin + '/api/sync', {
-  method, headers: { ...(user ? { 'oai-authenticated-user-id': user } : {}), ...(method === 'POST' ? { 'content-type': 'application/json', origin: requestOrigin } : {}) }, body: body ? JSON.stringify(body) : undefined,
+  method, headers: { ...(user ? { 'Cf-Access-Authenticated-User-Email': user } : {}), ...(method === 'POST' ? { 'content-type': 'application/json', origin: requestOrigin } : {}) }, body: body ? JSON.stringify(body) : undefined,
 });
 
 test('sync endpoint requires identity and isolates users', async () => {
-  const env = { DB: new D1() };
+  const env = { DB: new D1(), PUBLIC_ORIGIN: origin };
   assert.equal((await worker.fetch(request('GET'), env)).status, 401);
   const operation = { id: 'operation-one', type: 'answer', wordId: 'fuel', rating: 'unsure' };
-  assert.equal((await worker.fetch(request('POST', 'user-a', { operations: [operation] }), env)).status, 200);
-  const a = await (await worker.fetch(request('GET', 'user-a'), env)).json();
-  const b = await (await worker.fetch(request('GET', 'user-b'), env)).json();
+  assert.equal((await worker.fetch(request('POST', 'a@example.com', { operations: [operation] }), env)).status, 200);
+  const a = await (await worker.fetch(request('GET', 'a@example.com'), env)).json();
+  const b = await (await worker.fetch(request('GET', 'b@example.com'), env)).json();
   assert.equal(a.state.records.fuel.misses, 1);
   assert.equal(b.state.records.fuel, undefined);
 });
 
 test('repeated operation id is idempotent and wrong origin is rejected', async () => {
-  const env = { DB: new D1() };
+  const env = { DB: new D1(), PUBLIC_ORIGIN: origin };
   const operation = { id: 'operation-repeat', type: 'answer', wordId: 'fuel', rating: 'unsure' };
   const body = { operations: [operation] };
-  assert.equal((await worker.fetch(request('POST', 'user-a', body, 'https://attacker.example'), env)).status, 403);
-  await worker.fetch(request('POST', 'user-a', body), env);
-  await worker.fetch(request('POST', 'user-a', body), env);
-  const result = await (await worker.fetch(request('GET', 'user-a'), env)).json();
+  assert.equal((await worker.fetch(request('POST', 'a@example.com', body, 'https://attacker.example'), env)).status, 403);
+  await worker.fetch(request('POST', 'a@example.com', body), env);
+  await worker.fetch(request('POST', 'a@example.com', body), env);
+  const result = await (await worker.fetch(request('GET', 'a@example.com'), env)).json();
   assert.equal(result.state.records.fuel.misses, 1);
 });
 

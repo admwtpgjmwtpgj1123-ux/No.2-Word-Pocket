@@ -1,7 +1,6 @@
 import { emptyState, validateOperation, applyOperation } from '../public/sync-model.js';
 // ASSETS and SEED are generated from the checked-in public files by the build.
 const json = (value,status=200) => new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
-const PRIMARY_ORIGIN = 'https://word-pocket-marukawa.ad-mwtpgj-mwtpgj-112.chatgpt.site';
 function database(env) {
   if (!env.DB) throw Error('Database binding unavailable');
   return env.DB.withSession ? env.DB.withSession('first-primary') : env.DB;
@@ -44,7 +43,7 @@ function accessUser(request, ctx) {
   if(email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return email.toLowerCase();
   const identity=ctx?.access?.getIdentity?.();
   if(identity?.email && typeof identity.email==='string') return identity.email.toLowerCase();
-  return request.headers.get('oai-authenticated-user-id');
+  return null;
 }
 export default {
   async fetch(request,env,ctx) {
@@ -60,8 +59,8 @@ export default {
         // Production origin is fixed; local preview is deliberately loopback-only.
         const origin=request.headers.get('origin');
         const local=env.LOCAL_PREVIEW===true && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin||'');
-        const allowedOrigin=env.PUBLIC_ORIGIN || PRIMARY_ORIGIN;
-        if(origin!==allowedOrigin&&origin!==PRIMARY_ORIGIN&&!local)return json({error:'送信元を確認できません。アプリを開き直してください。'},403);
+        const allowedOrigin=env.PUBLIC_ORIGIN;
+        if(origin!==allowedOrigin&&!local)return json({error:'送信元を確認できません。アプリを開き直してください。'},403);
         if(!request.headers.get('content-type')?.startsWith('application/json'))return json({error:'JSON required'},415);
         const text=await request.text();
         if(new TextEncoder().encode(text).length>1100000)return json({error:'送信データが大きすぎます。'},413);
