@@ -225,15 +225,16 @@ $('priorityOptions').hidden = $('mode').value !== 'priority';
 function navigate(name) {
   recordStudyTime();
   view = name;
-  for (const candidate of ['study', 'list', 'progress', 'test']) { $(candidate).hidden = candidate !== name; $(candidate + 'Tab').removeAttribute('aria-current'); }
+  for (const candidate of ['study', 'list', 'progress', 'test', 'conversation']) { $(candidate).hidden = candidate !== name; $(candidate + 'Tab').removeAttribute('aria-current'); }
   $(name + 'Tab').setAttribute('aria-current', 'page');
   $('listCount').hidden = name !== 'list';
   if (name === 'list') renderList();
   if (name === 'progress') renderProgress();
   if (name === 'test') renderTest();
+  if (name === 'conversation') renderConversation();
 }
-for (const name of ['study', 'list', 'progress', 'test']) $(name + 'Tab').onclick = () => navigate(name);
-const navOrder = ['study', 'list', 'progress', 'test']; let navTouchX = null;
+for (const name of ['study', 'list', 'progress', 'test', 'conversation']) $(name + 'Tab').onclick = () => navigate(name);
+const navOrder = ['study', 'list', 'progress', 'test', 'conversation']; let navTouchX = null;
 $('nav').addEventListener('touchstart', event => { navTouchX = event.changedTouches[0].clientX; }, {passive:true});
 $('nav').addEventListener('touchend', event => { if (navTouchX === null) return; const delta = event.changedTouches[0].clientX - navTouchX; navTouchX = null; if (Math.abs(delta) < 45) return; const index = navOrder.indexOf(view), nextIndex = delta < 0 ? index + 1 : index - 1; if (nextIndex >= 0 && nextIndex < navOrder.length) navigate(navOrder[nextIndex]); }, {passive:true});
 
@@ -424,3 +425,8 @@ if (document.modelContext?.registerTool) try {
 } catch {}
 
 render(); sync.sync();
+
+let conversationWordId = null;
+function conversationPool(){return state.words.filter(word=>word.level===localStorage.getItem('word-pocket-catalog-level')&&(state.pickups?.[word.id]||(state.records[word.id]&&!state.records[word.id].known))).sort(()=>Math.random()-.5);}
+function renderConversation(){const pool=conversationPool();if(!conversationWordId||!pool.some(word=>word.id===conversationWordId))conversationWordId=pool[0]?.id||state.words.find(word=>word.level===localStorage.getItem('word-pocket-catalog-level'))?.id;const word=state.words.find(item=>item.id===conversationWordId);$('conversationWord').textContent=word?.word||'単語がありません';$('conversationPrompt').textContent=word?`「${word.word}」を使って、仕事や日常について1文で話してください。`:'Pickupまたは学習済みの単語を登録してください。';$('conversationAnswer').value='';$('conversationModel').hidden=true;}
+$('conversationNext').onclick=()=>{conversationWordId=null;renderConversation();};$('conversationCheck').onclick=()=>{const word=state.words.find(item=>item.id===conversationWordId);if(!word)return;const detail=window.WORD_DETAILS?.[word.id];$('conversationModel').hidden=false;$('conversationModel').innerHTML=`<strong>模範例文</strong><p>${detail?.example||'この単語を使った例文は未登録です。'}</p><p class="muted">入力した英文を声に出して読み、自然に言えるか確認しましょう。</p>`;};

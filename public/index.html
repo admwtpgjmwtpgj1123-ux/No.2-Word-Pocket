@@ -11,6 +11,7 @@
   <link rel="apple-touch-icon-precomposed" sizes="1024x1024" href="https://word-pocket-icon.ad-mwtpgj-mwtpgj-1123.workers.dev/apple-touch-icon.png?v=1">
   <meta name="apple-mobile-web-app-title" content="Word Pocket">
   <link rel="stylesheet" href="style.css?v=96">
+  <link rel="stylesheet" href="conversation.css?v=1">
 </head>
 <body>
 <main>
@@ -27,6 +28,7 @@
     <button id="listTab">単語一覧</button>
     <button id="progressTab">理解度</button>
     <button id="testTab">理解度テスト</button>
+    <button id="conversationTab">英会話練習</button>
   </nav>
   <div class="catalog-tabs" role="tablist" aria-label="単語レベル">
     <button id="advancedCatalogTab" role="tab" aria-selected="true">上級</button>
@@ -88,6 +90,7 @@
     <div class="activity-cumulative-title">累積で覚えた単語数</div><div class="activity-chart cumulative-chart" role="img" aria-label="累積で覚えた単語数"><div id="cumulativeBars" class="activity-bars-grid"></div></div>
   </section>
   <section id="test" hidden><div class="sectionhead"><h1>理解度テスト</h1><label>ステージ <select id="testStage"><option value="1">ステージ 1</option><option value="2">ステージ 2</option><option value="3">ステージ 3</option><option value="4">ステージ 4</option><option value="5">ステージ 5</option><option value="6">ステージ 6</option><option value="7">ステージ 7</option><option value="8">ステージ 8</option><option value="9">ステージ 9</option><option value="10">ステージ 10</option></select></label></div><button id="testStart" class="wide" type="button">テストを開始</button><div id="testCard" class="panel" hidden></div><div class="test-answers" hidden><button data-test-rating="remembered">✓ 覚えた</button><button data-test-rating="unsure">△ 怪しい</button><button data-test-rating="unknown">× わからない</button></div><p id="testProgress" class="muted"></p><h2>回答記録</h2><div id="testTable" class="test-table"></div></section>
+  <section id="conversation" hidden><div class="sectionhead"><h1>英会話練習</h1><button id="conversationNext" type="button">次の単語</button></div><div class="panel conversation-card"><p class="muted">次の単語を使って、あなたの生活に関する英文を1文作ってください。</p><h2 id="conversationWord"></h2><p id="conversationPrompt"></p><textarea id="conversationAnswer" rows="4" placeholder="英語で入力してください"></textarea><button id="conversationCheck" class="wide" type="button">答えを確認</button><div id="conversationModel" class="conversation-model" hidden></div></div></section>
 <div hidden>クラウド同期</div>
 </main>
 <script src="words.js?v=72"></script>
