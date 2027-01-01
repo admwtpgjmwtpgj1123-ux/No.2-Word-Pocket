@@ -37,14 +37,21 @@ async function commit(db,user,operations) {
   throw new UserError('別の端末と同時に更新しています。少し待つと再同期します。',409);
 }
 class UserError extends Error {constructor(message,status=400){super(message);this.status=status;}}
+function accessUser(request, ctx) {
+  // Cloudflare Access injects this header after authenticating the request.
+  // The Worker is protected at the edge, so this identity is the account key.
+  const email=request.headers.get('Cf-Access-Authenticated-User-Email') || request.headers.get('cf-access-authenticated-user-email');
+  if(email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return email.toLowerCase();
+  const identity=ctx?.access?.getIdentity?.();
+  if(identity?.email && typeof identity.email==='string') return identity.email.toLowerCase();
+  return request.headers.get('oai-authenticated-user-id');
+}
 export default {
-  async fetch(request,env) {
+  async fetch(request,env,ctx) {
     const url=new URL(request.url);
     if(url.pathname==='/api/sync') {
-      const directCode=request.headers.get('x-word-pocket-access');
-      const directUser=env.ACCESS_CODE && directCode === env.ACCESS_CODE;
-      const user=directUser ? 'word-pocket-owner' : request.headers.get('oai-authenticated-user-id');
-      if(!user)return json({error:'同じChatGPTアカウントでログインしてください。'},401);
+      const user=accessUser(request,ctx);
+      if(!user)return json({error:'Cloudflare Accessでログインしてください。'},401);
       if(user.length>300)return json({error:'Invalid identity'},401);
       try {
         const db=database(env);

@@ -6,11 +6,6 @@ const catalogSeed = [...window.SEED, ...(window.TARGET_SEED || [])];
 let state = { words: catalogSeed, records: {}, notes: {}, bookmarks: {}, pickups: {} };
 let current = null, bag = [], last = null, session = 0, view = 'study', noteTimer = null, renderedWord = null, swipeHistory = [];
 const savedCatalogLevel = localStorage.getItem('word-pocket-catalog-level') || 'advanced';
-if (location.hostname.endsWith('.workers.dev')) {
-  const accessGate = $('accessGate'), accessInput = $('accessCode');
-  if (!localStorage.getItem('word-pocket-access-code')) accessGate.hidden = false;
-  $('accessCodeSave').onclick = () => { const code = accessInput.value.trim(); if (!code) return; localStorage.setItem('word-pocket-access-code', code); location.reload(); };
-}
 function setCatalogLevel(level) {
   localStorage.setItem('word-pocket-catalog-level', level);
   $('advancedCatalogTab').setAttribute('aria-selected', String(level === 'advanced'));
